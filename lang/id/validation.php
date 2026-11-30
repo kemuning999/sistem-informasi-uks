@@ -1,0 +1,47 @@
+<?php
+
+return [
+    'accepted' => ':attribute harus disetujui.',
+    'boolean' => ':attribute harus bernilai benar atau salah.',
+    'date' => ':attribute bukan tanggal yang valid.',
+    'email' => ':attribute harus berupa alamat email yang valid.',
+    'exists' => ':attribute yang dipilih tidak ditemukan.',
+    'image' => ':attribute harus berupa file gambar.',
+    'in' => ':attribute yang dipilih tidak valid.',
+    'integer' => ':attribute harus berupa bilangan bulat.',
+    'max' => [
+        'file' => ':attribute tidak boleh lebih dari :max kilobita.',
+        'numeric' => ':attribute tidak boleh lebih dari :max.',
+        'string' => ':attribute maksimal :max karakter.',
+    ],
+    'mimes' => ':attribute harus berformat: :values.',
+    'min' => [
+        'numeric' => ':attribute minimal bernilai :min.',
+        'string' => ':attribute minimal :min karakter.',
+    ],
+    'numeric' => ':attribute harus berupa angka.',
+    'required' => ':attribute wajib diisi.',
+    'string' => ':attribute harus berupa teks.',
+    'unique' => ':attribute sudah terdaftar.',
+
+    'attributes' => [
+        'nis' => 'NIS',
+        'nama' => 'Nama siswa',
+        'kelas' => 'Kelas',
+        'jenis_kelamin' => 'Jenis kelamin',
+        'alamat' => 'Alamat',
+        'no_telepon' => 'No. telepon',
+        'nama_obat' => 'Nama obat',
+        'kategori' => 'Kategori',
+        'stok' => 'Stok',
+        'satuan' => 'Satuan',
+        'gambar' => 'Gambar obat',
+        'keterangan' => 'Keterangan',
+        'siswa_id' => 'Siswa',
+        'obat_id' => 'Obat',
+        'tanggal_kunjungan' => 'Tanggal kunjungan',
+        'keluhan' => 'Keluhan',
+        'tindakan' => 'Tindakan',
+        'jumlah_obat' => 'Jumlah obat',
+    ],
+];
