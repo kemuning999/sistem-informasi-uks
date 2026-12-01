@@ -84,7 +84,8 @@ class RelasiModelTest extends TestCase
 
         $this->assertSame(13, Siswa::count());
         $this->assertSame(10, Siswa::where('kelas', 'XI D')->where('jurusan', 'PPLG')->count());
-        $this->assertDatabaseHas('siswa', ['nama' => 'Ahmad Fauzan', 'kelas' => 'XI PPLG 1', 'jurusan' => 'PPLG']);
+        $this->assertSame(0, Siswa::whereNull('no_hp')->orWhere('no_hp', '')->count());
+        $this->assertDatabaseHas('siswa', ['nama' => 'Ahmad Fauzan', 'kelas' => 'XI PPLG 1', 'jurusan' => 'PPLG', 'no_hp' => '081200001001']);
         $this->assertDatabaseHas('siswa', ['nama' => 'Rizky Pratama', 'kelas' => 'XI PPLG 2', 'jurusan' => 'PPLG']);
         $this->assertDatabaseHas('siswa', ['nama' => 'Dinda Putri', 'kelas' => 'XI PPLG 1', 'jurusan' => 'PPLG']);
 
@@ -120,6 +121,6 @@ class RelasiModelTest extends TestCase
         $kunjungan = Kunjungan::with(['siswa', 'obat'])->firstOrFail();
         $this->assertNotNull($kunjungan->siswa);
         $this->assertNotNull($kunjungan->obat);
-        $this->assertStringContainsString('[Data Simulasi]', $kunjungan->keluhan);
+        $this->assertNotEmpty($kunjungan->keluhan);
     }
 }

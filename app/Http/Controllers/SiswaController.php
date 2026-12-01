@@ -153,7 +153,7 @@ class SiswaController extends Controller
             'kelas' => ['required', 'string', 'max:30'],
             'jurusan' => ['required', 'string', 'max:60'],
             'jenis_kelamin' => ['required', Rule::in(['Laki-laki', 'Perempuan'])],
-            'no_hp' => ['nullable', 'string', 'max:25', 'regex:/^[0-9+\-\s()]+$/'],
+            'no_hp' => ['required', 'string', 'min:10', 'max:25', 'regex:/^\+?[0-9][0-9\-\s()]*[0-9]$/'],
         ]);
     }
 }

@@ -14,7 +14,7 @@ return new class extends Migration
             $table->string('kelas', 30)->index();
             $table->string('jurusan', 60)->index();
             $table->enum('jenis_kelamin', ['Laki-laki', 'Perempuan']);
-            $table->string('no_hp', 25)->nullable();
+            $table->string('no_hp', 25);
             $table->timestamps();
         });
     }

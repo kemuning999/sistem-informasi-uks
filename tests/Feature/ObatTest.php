@@ -163,7 +163,7 @@ class ObatTest extends TestCase
             'kelas' => 'XI D',
             'jurusan' => 'PPLG',
             'jenis_kelamin' => 'Laki-laki',
-            'no_hp' => null,
+            'no_hp' => '081200008801',
         ]);
 
         Kunjungan::create([

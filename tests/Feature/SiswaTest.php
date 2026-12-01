@@ -14,6 +14,12 @@ class SiswaTest extends TestCase
 
     public function test_crud_siswa_with_separated_search_and_filter(): void
     {
+        $this->get(route('siswa.create'))
+            ->assertOk()
+            ->assertSee('name="no_hp"', false)
+            ->assertSee('required', false)
+            ->assertSee('Masukkan nomor HP');
+
         $response = $this->post(route('siswa.store'), [
             'nama' => 'Budi Santoso',
             'kelas' => 'XI D',
@@ -30,13 +36,14 @@ class SiswaTest extends TestCase
             'kelas' => 'XI B',
             'jurusan' => 'TJKT',
             'jenis_kelamin' => 'Perempuan',
-            'no_hp' => null,
+            'no_hp' => '081298765432',
         ]);
 
-        // Uji pencarian terpisah
+        // Uji pencarian terpisah (berdasarkan nama dan nomor HP)
         $this->get(route('siswa.index', ['search' => 'Budi']))
             ->assertOk()
             ->assertSee('Budi Santoso')
+            ->assertSee('081234567890')
             ->assertDontSee('Citra Lestari');
 
         // Uji filter terpisah
@@ -48,7 +55,8 @@ class SiswaTest extends TestCase
         $this->get(route('siswa.show', $siswa))
             ->assertOk()
             ->assertSee('Budi Santoso')
-            ->assertSee('PPLG');
+            ->assertSee('PPLG')
+            ->assertSee('081234567890');
 
         $this->put(route('siswa.update', $siswa), [
             'nama' => 'Budi Santoso Putra',
@@ -71,6 +79,72 @@ class SiswaTest extends TestCase
         $this->assertDatabaseMissing('siswa', ['id' => $siswa->id]);
     }
 
+    public function test_siswa_requires_valid_no_hp_on_create_and_update(): void
+    {
+        // 1. Tambah siswa tanpa field no_hp sama sekali (request langsung): ditolak backend
+        $this->post(route('siswa.store'), [
+            'nama' => 'Andi Wijaya',
+            'kelas' => 'XI D',
+            'jurusan' => 'PPLG',
+            'jenis_kelamin' => 'Laki-laki',
+        ])->assertSessionHasErrors('no_hp');
+
+        // 2. Tambah siswa dengan no_hp string kosong / spasi / format tidak valid: ditolak backend
+        foreach (['', '   ', '12345', '----------', 'abc1234567', str_repeat('0', 26)] as $invalidNoHp) {
+            $this->post(route('siswa.store'), [
+                'nama' => 'Andi Wijaya',
+                'kelas' => 'XI D',
+                'jurusan' => 'PPLG',
+                'jenis_kelamin' => 'Laki-laki',
+                'no_hp' => $invalidNoHp,
+            ])->assertSessionHasErrors('no_hp');
+        }
+
+        $this->assertDatabaseCount('siswa', 0);
+
+        // 3. Tambah siswa dengan no_hp valid: berhasil
+        $this->post(route('siswa.store'), [
+            'nama' => 'Andi Wijaya',
+            'kelas' => 'XI D',
+            'jurusan' => 'PPLG',
+            'jenis_kelamin' => 'Laki-laki',
+            'no_hp' => '081234567890',
+        ])->assertRedirect();
+
+        $siswa = Siswa::firstOrFail();
+
+        // 4. Edit siswa dengan no_hp kosong / tanpa no_hp / format invalid: ditolak backend & data lama aman
+        foreach (['', '   ', '12345', 'abc-invalid'] as $invalidEditNoHp) {
+            $this->put(route('siswa.update', $siswa), [
+                'nama' => 'Andi Wijaya',
+                'kelas' => 'XI D',
+                'jurusan' => 'PPLG',
+                'jenis_kelamin' => 'Laki-laki',
+                'no_hp' => $invalidEditNoHp,
+            ])->assertSessionHasErrors('no_hp');
+        }
+
+        $this->put(route('siswa.update', $siswa), [
+            'nama' => 'Andi Wijaya',
+            'kelas' => 'XI D',
+            'jurusan' => 'PPLG',
+            'jenis_kelamin' => 'Laki-laki',
+        ])->assertSessionHasErrors('no_hp');
+
+        $this->assertSame('081234567890', $siswa->fresh()->no_hp);
+
+        // 5. Edit siswa dengan no_hp valid: berhasil
+        $this->put(route('siswa.update', $siswa), [
+            'nama' => 'Andi Wijaya',
+            'kelas' => 'XI D',
+            'jurusan' => 'PPLG',
+            'jenis_kelamin' => 'Laki-laki',
+            'no_hp' => '+62 812-3456-7891',
+        ])->assertRedirect(route('siswa.show', $siswa));
+
+        $this->assertSame('+62 812-3456-7891', $siswa->fresh()->no_hp);
+    }
+
     public function test_siswa_validation_rejects_missing_and_invalid_fields(): void
     {
         $this->post(route('siswa.store'), [
@@ -91,7 +165,7 @@ class SiswaTest extends TestCase
             'kelas' => 'XII D',
             'jurusan' => 'AKL',
             'jenis_kelamin' => 'Perempuan',
-            'no_hp' => null,
+            'no_hp' => '081200009999',
         ]);
 
         $obat = Obat::create([

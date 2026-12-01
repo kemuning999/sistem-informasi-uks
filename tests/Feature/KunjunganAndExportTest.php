@@ -142,7 +142,7 @@ class KunjunganAndExportTest extends TestCase
             'kelas' => 'XI D',
             'jurusan' => 'PPLG',
             'jenis_kelamin' => 'Laki-laki',
-            'no_hp' => null,
+            'no_hp' => '081200008802',
         ]);
 
         $obatKadaluarsa = Obat::create([

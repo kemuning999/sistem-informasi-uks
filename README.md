@@ -25,7 +25,7 @@ Aplikasi web **Sistem Informasi Unit Kesehatan Sekolah (UKS)** berbasis **Larave
 
 Nama database: **`uks_pplg`**
 
-1. **`siswa`**: `id`, `nama`, `kelas`, `jurusan`, `jenis_kelamin`, `no_hp` (opsional), `created_at`, `updated_at`.
+1. **`siswa`**: `id`, `nama`, `kelas`, `jurusan`, `jenis_kelamin`, `no_hp` (wajib), `created_at`, `updated_at`.
 2. **`obat`**: `id`, `nama_obat`, `kategori`, `jumlah_stok`, `satuan`, `tanggal_kadaluarsa`, `created_at`, `updated_at`.
 3. **`kunjungan`**: `id`, `siswa_id`, `obat_id`, `tanggal_kunjungan`, `keluhan`, `jumlah_obat`, `created_at`, `updated_at`.
 

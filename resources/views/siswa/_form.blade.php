@@ -90,18 +90,23 @@
     </div>
 
     <div class="form-group form-group--full">
-        <label for="no_hp" class="form-label">No. HP Siswa / Orang Tua (Opsional)</label>
+        <label for="no_hp" class="form-label">
+            No. HP Siswa / Orang Tua <span class="required-mark" aria-hidden="true">*</span>
+        </label>
         <input
             type="tel"
             id="no_hp"
             name="no_hp"
             class="form-control"
             value="{{ old('no_hp', $siswa->no_hp ?? '') }}"
-            placeholder="Contoh: 081234567890"
+            placeholder="Masukkan nomor HP (contoh: 081234567890)"
             autocomplete="tel"
             inputmode="tel"
+            maxlength="25"
+            required
             @error('no_hp') aria-invalid="true" aria-describedby="no_hp-error" @enderror
         >
+        <span class="form-hint">Masukkan nomor HP aktif siswa atau orang tua (10–25 karakter).</span>
         @error('no_hp')
             <span id="no_hp-error" class="form-error">{{ $message }}</span>
         @enderror
