@@ -68,11 +68,8 @@ class KunjunganController extends Controller
             $obat = Obat::query()->lockForUpdate()->findOrFail($data['obat_id']);
             $jumlah = (int) $data['jumlah_obat'];
 
-            if ($obat->jumlah_stok < $jumlah) {
-                throw ValidationException::withMessages([
-                    'jumlah_obat' => "Stok obat {$obat->nama_obat} tidak mencukupi. Tersedia {$obat->jumlah_stok} {$obat->satuan}.",
-                ]);
-            }
+            $this->ensureObatTidakKadaluarsa($obat);
+            $this->ensureStokMencukupi($obat, $jumlah);
 
             $obat->jumlah_stok -= $jumlah;
             $obat->save();
@@ -124,14 +121,12 @@ class KunjunganController extends Controller
             $oldObat = $lockedObat->get($oldObatId);
             $newObat = $lockedObat->get($newObatId);
 
+            $this->ensureObatTidakKadaluarsa($newObat);
+
             $oldObat->jumlah_stok += $oldJumlah;
             $oldObat->save();
 
-            if ($newObat->jumlah_stok < $newJumlah) {
-                throw ValidationException::withMessages([
-                    'jumlah_obat' => "Stok obat {$newObat->nama_obat} tidak mencukupi. Tersedia {$newObat->jumlah_stok} {$newObat->satuan}.",
-                ]);
-            }
+            $this->ensureStokMencukupi($newObat, $newJumlah);
 
             $newObat->jumlah_stok -= $newJumlah;
             $newObat->save();
@@ -195,6 +190,26 @@ class KunjunganController extends Controller
         return $pdf->download('laporan-kunjungan-uks-' . now()->format('Y-m-d') . '.pdf');
     }
 
+    private function ensureObatTidakKadaluarsa(Obat $obat): void
+    {
+        if ($obat->isKadaluarsa()) {
+            $tanggal = $obat->tanggal_kadaluarsa?->format('d/m/Y') ?? '-';
+
+            throw ValidationException::withMessages([
+                'obat_id' => "Obat {$obat->nama_obat} sudah kedaluwarsa pada {$tanggal} dan tidak dapat diberikan kepada siswa.",
+            ]);
+        }
+    }
+
+    private function ensureStokMencukupi(Obat $obat, int $jumlah): void
+    {
+        if ($obat->jumlah_stok < $jumlah) {
+            throw ValidationException::withMessages([
+                'jumlah_obat' => "Stok obat {$obat->nama_obat} tidak mencukupi. Tersedia {$obat->jumlah_stok} {$obat->satuan}.",
+            ]);
+        }
+    }
+
     private function validatedData(Request $request): array
     {
         return $request->validate([
@@ -202,7 +217,7 @@ class KunjunganController extends Controller
             'obat_id' => ['required', 'integer', 'exists:obat,id'],
             'tanggal_kunjungan' => ['required', 'date'],
             'keluhan' => ['required', 'string', 'max:1000'],
-            'jumlah_obat' => ['required', 'integer', 'min:1'],
+            'jumlah_obat' => ['required', 'integer', 'min:1', 'max:4294967295'],
         ]);
     }
 }

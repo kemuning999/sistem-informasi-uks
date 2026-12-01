@@ -67,15 +67,23 @@
             @foreach ($daftarObat as $obatItem)
                 @php
                     $isCurrentOnEdit = isset($kunjungan) && (int) $kunjungan->obat_id === (int) $obatItem->id;
+                    $isExpired = $obatItem->isKadaluarsa();
+                    $statusEd = $isExpired
+                        ? 'Kedaluwarsa ' . ($obatItem->tanggal_kadaluarsa?->format('d/m/Y') ?? '-')
+                        : ($obatItem->isHampirKadaluarsa()
+                            ? 'Segera ED ' . ($obatItem->tanggal_kadaluarsa?->format('d/m/Y') ?? '-')
+                            : 'ED ' . ($obatItem->tanggal_kadaluarsa?->format('d/m/Y') ?? '-'));
                 @endphp
                 <option
                     value="{{ $obatItem->id }}"
                     data-stok="{{ $obatItem->jumlah_stok }}"
                     data-satuan="{{ $obatItem->satuan }}"
+                    data-kadaluarsa="{{ $isExpired ? '1' : '0' }}"
+                    data-tanggal-kadaluarsa="{{ $obatItem->tanggal_kadaluarsa?->format('d/m/Y') ?? '' }}"
                     @selected((string) $currentObatId === (string) $obatItem->id)
-                    @disabled($obatItem->jumlah_stok === 0 && ! $isCurrentOnEdit)
+                    @disabled(($obatItem->jumlah_stok === 0 || $isExpired) && ! $isCurrentOnEdit)
                 >
-                    {{ $obatItem->nama_obat }} (Stok: {{ $obatItem->jumlah_stok }} {{ $obatItem->satuan }})
+                    {{ $obatItem->nama_obat }} (Stok: {{ $obatItem->jumlah_stok }} {{ $obatItem->satuan }} | {{ $statusEd }})
                 </option>
             @endforeach
         </select>
@@ -95,6 +103,7 @@
             name="jumlah_obat"
             class="form-control"
             min="1"
+            max="4294967295"
             step="1"
             inputmode="numeric"
             value="{{ old('jumlah_obat', $kunjungan->jumlah_obat ?? 1) }}"

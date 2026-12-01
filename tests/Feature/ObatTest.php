@@ -112,7 +112,7 @@ class ObatTest extends TestCase
         $this->assertNull($obat->fresh()->getFotoPath());
     }
 
-    public function test_obat_validation_rejects_negative_stock_invalid_date_and_invalid_image(): void
+    public function test_obat_validation_rejects_negative_stock_decimal_letters_overflow_invalid_date_and_invalid_image(): void
     {
         Storage::fake('public');
 
@@ -126,6 +126,21 @@ class ObatTest extends TestCase
             'tanggal_kadaluarsa' => 'bukan-tanggal',
             'gambar' => $invalidFile,
         ])->assertSessionHasErrors(['jumlah_stok', 'tanggal_kadaluarsa', 'gambar']);
+
+        foreach (['10.5', 'abc', 4294967296, 99999999999] as $invalidStock) {
+            $this->post(route('obat.store'), [
+                'nama_obat' => 'Obat Uji',
+                'kategori' => 'Obat Demam',
+                'jumlah_stok' => $invalidStock,
+                'satuan' => 'tablet',
+                'tanggal_kadaluarsa' => '2027-12-31',
+            ])->assertSessionHasErrors('jumlah_stok');
+        }
+
+        $this->get(route('obat.create'))
+            ->assertOk()
+            ->assertSee('max="4294967295"', false)
+            ->assertSee('data-initial-src=""', false);
 
         $this->assertDatabaseCount('obat', 0);
     }

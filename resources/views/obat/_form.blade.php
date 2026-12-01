@@ -66,13 +66,14 @@
             name="jumlah_stok"
             class="form-control"
             min="0"
+            max="4294967295"
             step="1"
             inputmode="numeric"
             value="{{ old('jumlah_stok', $obat->jumlah_stok ?? 0) }}"
             required
             @error('jumlah_stok') aria-invalid="true" aria-describedby="jumlah_stok-error" @enderror
         >
-        <span class="form-hint">Masukkan jumlah angka bulat (minimal 0).</span>
+        <span class="form-hint">Masukkan bilangan bulat antara 0 sampai 4.294.967.295.</span>
         @error('jumlah_stok')
             <span id="jumlah_stok-error" class="form-error">{{ $message }}</span>
         @enderror
@@ -144,6 +145,7 @@
                 <img
                     id="gambar-preview"
                     src="{{ $fotoUrl }}"
+                    data-initial-src="{{ $fotoUrl }}"
                     alt="Foto {{ $obat->nama_obat }}"
                     class="detail-image"
                 >
@@ -153,7 +155,7 @@
                 </div>
             </div>
         @else
-            <img id="gambar-preview" src="" alt="Pratinjau foto obat" class="detail-image" style="margin-block-start: 0.75rem;" hidden>
+            <img id="gambar-preview" src="" data-initial-src="" alt="Pratinjau foto obat" class="detail-image" style="margin-block-start: 0.75rem;" hidden>
         @endif
     </div>
 </div>

@@ -188,7 +188,7 @@ class ObatController extends Controller
         return $request->validate([
             'nama_obat' => ['required', 'string', 'max:120'],
             'kategori' => ['required', 'string', 'max:60'],
-            'jumlah_stok' => ['required', 'integer', 'min:0'],
+            'jumlah_stok' => ['required', 'integer', 'min:0', 'max:4294967295'],
             'satuan' => ['required', 'string', 'max:30'],
             'tanggal_kadaluarsa' => ['required', 'date'],
             'gambar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],

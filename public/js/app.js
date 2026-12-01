@@ -76,13 +76,26 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Pratinjau gambar obat sebelum form dikirim.
+    // Pratinjau gambar obat sebelum form dikirim dan reset saat pemilihan file dibatalkan.
     const gambarInput = document.getElementById('gambar');
     const gambarPreview = document.getElementById('gambar-preview');
     if (gambarInput && gambarPreview) {
+        const initialSrc = gambarPreview.dataset.initialSrc || '';
+
+        const resetPreview = () => {
+            if (initialSrc !== '') {
+                gambarPreview.src = initialSrc;
+                gambarPreview.hidden = false;
+            } else {
+                gambarPreview.removeAttribute('src');
+                gambarPreview.hidden = true;
+            }
+        };
+
         gambarInput.addEventListener('change', () => {
             const file = gambarInput.files?.[0];
             if (!file) {
+                resetPreview();
                 return;
             }
             const reader = new FileReader();
@@ -94,7 +107,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Tampilkan informasi stok obat terpilih pada form kunjungan.
+    // Tampilkan informasi stok dan status kedaluwarsa obat terpilih pada form kunjungan.
     const obatSelect = document.getElementById('obat_id');
     const stokInfo = document.getElementById('obat-stok-info');
     if (obatSelect && stokInfo) {
@@ -102,9 +115,20 @@ document.addEventListener('DOMContentLoaded', () => {
             const option = obatSelect.options[obatSelect.selectedIndex];
             const stok = option?.getAttribute('data-stok');
             const satuan = option?.getAttribute('data-satuan');
-            stokInfo.textContent = stok !== null && satuan
-                ? `Stok tersedia saat ini: ${stok} ${satuan}.`
-                : 'Pilih obat untuk melihat sisa stok yang tersedia.';
+            const isExpired = option?.getAttribute('data-kadaluarsa') === '1';
+            const tglEd = option?.getAttribute('data-tanggal-kadaluarsa');
+
+            if (stok === null || !satuan) {
+                stokInfo.textContent = 'Pilih obat untuk melihat sisa stok yang tersedia.';
+                return;
+            }
+
+            if (isExpired) {
+                stokInfo.textContent = `Obat ini kedaluwarsa pada ${tglEd || '-'} dan tidak dapat diberikan. Pilih obat lain yang masih berlaku.`;
+                return;
+            }
+
+            stokInfo.textContent = `Stok tersedia saat ini: ${stok} ${satuan} (berlaku s.d. ${tglEd || '-'}).`;
         };
         obatSelect.addEventListener('change', updateStokHint);
         updateStokHint();

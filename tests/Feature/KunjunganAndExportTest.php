@@ -135,6 +135,107 @@ class KunjunganAndExportTest extends TestCase
         $this->assertSame(3, $obatB->fresh()->jumlah_stok);
     }
 
+    public function test_expired_obat_is_rejected_on_create_and_update_without_corrupting_stock(): void
+    {
+        $siswa = Siswa::create([
+            'nama' => 'Bima Pratama',
+            'kelas' => 'XI D',
+            'jurusan' => 'PPLG',
+            'jenis_kelamin' => 'Laki-laki',
+            'no_hp' => null,
+        ]);
+
+        $obatKadaluarsa = Obat::create([
+            'nama_obat' => 'Obat Kadaluarsa',
+            'kategori' => 'Obat Demam',
+            'jumlah_stok' => 15,
+            'satuan' => 'tablet',
+            'tanggal_kadaluarsa' => now()->subDay()->toDateString(),
+        ]);
+
+        $obatValid = Obat::create([
+            'nama_obat' => 'Obat Berlaku',
+            'kategori' => 'Obat Maag',
+            'jumlah_stok' => 10,
+            'satuan' => 'tablet',
+            'tanggal_kadaluarsa' => now()->addMonth()->toDateString(),
+        ]);
+
+        // Form menampilkan status kedaluwarsa & opsi kadaluarsa disabled
+        $this->get(route('kunjungan.create'))
+            ->assertOk()
+            ->assertSee('Kedaluwarsa ' . $obatKadaluarsa->tanggal_kadaluarsa->format('d/m/Y'));
+
+        // Request langsung/dimanipulasi untuk tambah kunjungan dengan obat kedaluwarsa harus ditolak
+        $this->post(route('kunjungan.store'), [
+            'siswa_id' => $siswa->id,
+            'obat_id' => $obatKadaluarsa->id,
+            'tanggal_kunjungan' => now()->toDateString(),
+            'keluhan' => 'Pusing',
+            'jumlah_obat' => 2,
+        ])->assertSessionHasErrors('obat_id');
+
+        $this->assertDatabaseCount('kunjungan', 0);
+        $this->assertSame(15, $obatKadaluarsa->fresh()->jumlah_stok);
+
+        // Buat kunjungan valid terlebih dahulu
+        $this->post(route('kunjungan.store'), [
+            'siswa_id' => $siswa->id,
+            'obat_id' => $obatValid->id,
+            'tanggal_kunjungan' => now()->toDateString(),
+            'keluhan' => 'Nyeri lambung',
+            'jumlah_obat' => 3,
+        ])->assertRedirect();
+
+        $kunjungan = Kunjungan::firstOrFail();
+        $this->assertSame(7, $obatValid->fresh()->jumlah_stok);
+
+        // Edit kunjungan diarahkan ke obat kedaluwarsa -> ditolak dan stok tidak berubah
+        $this->put(route('kunjungan.update', $kunjungan), [
+            'siswa_id' => $siswa->id,
+            'obat_id' => $obatKadaluarsa->id,
+            'tanggal_kunjungan' => now()->toDateString(),
+            'keluhan' => 'Coba ganti ke obat kadaluarsa',
+            'jumlah_obat' => 2,
+        ])->assertSessionHasErrors('obat_id');
+
+        $this->assertSame(7, $obatValid->fresh()->jumlah_stok);
+        $this->assertSame(15, $obatKadaluarsa->fresh()->jumlah_stok);
+        $this->assertSame($obatValid->id, $kunjungan->fresh()->obat_id);
+
+        // Simulasikan kunjungan lama yang obatnya baru melewati tanggal kedaluwarsa:
+        // 1) Jika disimpan tanpa mengganti obat ke yang berlaku -> ditolak & stok tetap konsisten
+        $obatValid->update(['tanggal_kadaluarsa' => now()->subDays(2)->toDateString()]);
+        $this->put(route('kunjungan.update', $kunjungan), [
+            'siswa_id' => $siswa->id,
+            'obat_id' => $obatValid->id,
+            'tanggal_kunjungan' => now()->toDateString(),
+            'keluhan' => 'Edit keluhan saja',
+            'jumlah_obat' => 4,
+        ])->assertSessionHasErrors('obat_id');
+        $this->assertSame(7, $obatValid->fresh()->jumlah_stok);
+
+        // 2) Jika diganti ke obat baru yang masih berlaku -> stok obat lama kembali (7+3=10) dan obat baru berkurang
+        $obatPengganti = Obat::create([
+            'nama_obat' => 'Obat Pengganti',
+            'kategori' => 'Obat Maag',
+            'jumlah_stok' => 20,
+            'satuan' => 'tablet',
+            'tanggal_kadaluarsa' => now()->addMonths(6)->toDateString(),
+        ]);
+
+        $this->put(route('kunjungan.update', $kunjungan), [
+            'siswa_id' => $siswa->id,
+            'obat_id' => $obatPengganti->id,
+            'tanggal_kunjungan' => now()->toDateString(),
+            'keluhan' => 'Ganti ke obat yang masih berlaku',
+            'jumlah_obat' => 2,
+        ])->assertRedirect(route('kunjungan.show', $kunjungan));
+
+        $this->assertSame(10, $obatValid->fresh()->jumlah_stok);
+        $this->assertSame(18, $obatPengganti->fresh()->jumlah_stok);
+    }
+
     public function test_excel_and_pdf_exports_return_valid_binary_files(): void
     {
         $siswa = Siswa::create([
