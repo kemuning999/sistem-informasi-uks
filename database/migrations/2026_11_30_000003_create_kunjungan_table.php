@@ -14,9 +14,7 @@ return new class extends Migration
             $table->foreignId('obat_id')->constrained('obat')->restrictOnDelete();
             $table->date('tanggal_kunjungan')->index();
             $table->text('keluhan');
-            $table->text('tindakan');
             $table->unsignedInteger('jumlah_obat');
-            $table->text('keterangan')->nullable();
             $table->timestamps();
         });
     }

@@ -6,7 +6,7 @@ use App\Models\Obat;
 use Illuminate\Database\Seeder;
 
 /**
- * Mengisi data awal obat dan perlengkapan P3K UKS.
+ * Mengisi data awal obat dan perlengkapan P3K sesuai soal Pra Assesment PKL.
  */
 class ObatSeeder extends Seeder
 {
@@ -14,74 +14,25 @@ class ObatSeeder extends Seeder
     {
         $daftarObat = [
             [
-                'nama_obat' => 'Paracetamol 500 mg',
-                'kategori' => 'Obat Bebas',
-                'stok' => 48,
-                'satuan' => 'Tablet',
-                'keterangan' => 'Pereda demam dan sakit kepala ringan.',
+                'nama_obat' => 'Paracetamol',
+                'kategori' => 'Obat Demam',
+                'jumlah_stok' => 50,
+                'satuan' => 'tablet',
+                'tanggal_kadaluarsa' => now()->addMonths(18)->toDateString(),
             ],
             [
-                'nama_obat' => 'Antasida Doen',
-                'kategori' => 'Obat Pencernaan',
-                'stok' => 30,
-                'satuan' => 'Tablet',
-                'keterangan' => 'Meredakan nyeri lambung atau maag sebelum makan.',
+                'nama_obat' => 'Antasida',
+                'kategori' => 'Obat Maag',
+                'jumlah_stok' => 30,
+                'satuan' => 'tablet',
+                'tanggal_kadaluarsa' => now()->addMonths(12)->toDateString(),
             ],
             [
-                'nama_obat' => 'Oralit Sachet',
-                'kategori' => 'Obat Pencernaan',
-                'stok' => 24,
-                'satuan' => 'Sachet',
-                'keterangan' => 'Larutan rehidrasi untuk siswa lemas atau diare ringan.',
-            ],
-            [
-                'nama_obat' => 'Betadine Solution 30 ml',
-                'kategori' => 'Antiseptik',
-                'stok' => 8,
-                'satuan' => 'Botol',
-                'keterangan' => 'Antiseptik pembersih luka gores atau lecet.',
-            ],
-            [
-                'nama_obat' => 'Plester Luka Kain',
+                'nama_obat' => 'Plester Luka',
                 'kategori' => 'Perlengkapan P3K',
-                'stok' => 65,
-                'satuan' => 'Lembar',
-                'keterangan' => 'Penutup luka ringan pada jari atau kulit.',
-            ],
-            [
-                'nama_obat' => 'Kasa Steril 16x16 cm',
-                'kategori' => 'Perlengkapan P3K',
-                'stok' => 6,
-                'satuan' => 'Kotak',
-                'keterangan' => 'Penutup luka bersih dan kompres luka.',
-            ],
-            [
-                'nama_obat' => 'Minyak Kayu Putih 60 ml',
-                'kategori' => 'Obat Luar',
-                'stok' => 14,
-                'satuan' => 'Botol',
-                'keterangan' => 'Meredakan pusing, mual, dan masuk angin.',
-            ],
-            [
-                'nama_obat' => 'Alkohol Swab 70%',
-                'kategori' => 'Antiseptik',
-                'stok' => 50,
-                'satuan' => 'Lembar',
-                'keterangan' => 'Pembersih area kulit sekitar luka atau alat P3K.',
-            ],
-            [
-                'nama_obat' => 'Tablet Tambah Darah',
-                'kategori' => 'Vitamin & Suplemen',
-                'stok' => 36,
-                'satuan' => 'Tablet',
-                'keterangan' => 'Program pencegahan anemia bagi siswi.',
-            ],
-            [
-                'nama_obat' => 'Salep Luka Bakar',
-                'kategori' => 'Obat Luar',
-                'stok' => 4,
-                'satuan' => 'Tube',
-                'keterangan' => 'Pertolongan pertama luka bakar ringan saat praktik bengkel/lab.',
+                'jumlah_stok' => 100,
+                'satuan' => 'pcs',
+                'tanggal_kadaluarsa' => now()->addMonths(24)->toDateString(),
             ],
         ];
 

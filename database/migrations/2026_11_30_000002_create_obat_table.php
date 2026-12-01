@@ -12,10 +12,9 @@ return new class extends Migration
             $table->id();
             $table->string('nama_obat', 120)->index();
             $table->string('kategori', 60)->index();
-            $table->unsignedInteger('stok')->default(0);
+            $table->unsignedInteger('jumlah_stok')->default(0);
             $table->string('satuan', 30);
-            $table->string('gambar')->nullable();
-            $table->text('keterangan')->nullable();
+            $table->date('tanggal_kadaluarsa')->index();
             $table->timestamps();
         });
     }

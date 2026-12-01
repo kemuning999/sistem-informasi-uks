@@ -1,0 +1,25 @@
+{
+  "id": "/",
+  "name": "Sistem Informasi UKS",
+  "short_name": "UKS Sekolah",
+  "description": "Aplikasi Sistem Informasi Unit Kesehatan Sekolah (UKS)",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#B91C1C",
+  "icons": [
+    {
+      "src": "/icons/icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

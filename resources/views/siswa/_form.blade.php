@@ -1,27 +1,5 @@
 <div class="form-grid">
     <div class="form-group">
-        <label for="nis" class="form-label">
-            NIS <span class="required-mark" aria-hidden="true">*</span>
-        </label>
-        <input
-            type="text"
-            id="nis"
-            name="nis"
-            class="form-control"
-            value="{{ old('nis', $siswa->nis ?? '') }}"
-            placeholder="Contoh: 2026100105"
-            inputmode="numeric"
-            autocapitalize="none"
-            spellcheck="false"
-            required
-            @error('nis') aria-invalid="true" aria-describedby="nis-error" @enderror
-        >
-        @error('nis')
-            <span id="nis-error" class="form-error">{{ $message }}</span>
-        @enderror
-    </div>
-
-    <div class="form-group">
         <label for="nama" class="form-label">
             Nama Lengkap <span class="required-mark" aria-hidden="true">*</span>
         </label>
@@ -51,12 +29,39 @@
             name="kelas"
             class="form-control"
             value="{{ old('kelas', $siswa->kelas ?? '') }}"
-            placeholder="Contoh: X PPLG 1"
+            placeholder="Contoh: XI D atau XI PPLG 1"
             required
             @error('kelas') aria-invalid="true" aria-describedby="kelas-error" @enderror
         >
         @error('kelas')
             <span id="kelas-error" class="form-error">{{ $message }}</span>
+        @enderror
+    </div>
+
+    <div class="form-group">
+        <label for="jurusan" class="form-label">
+            Jurusan <span class="required-mark" aria-hidden="true">*</span>
+        </label>
+        <input
+            type="text"
+            id="jurusan"
+            name="jurusan"
+            list="daftar-jurusan-saran"
+            class="form-control"
+            value="{{ old('jurusan', $siswa->jurusan ?? '') }}"
+            placeholder="Contoh: PPLG"
+            required
+            @error('jurusan') aria-invalid="true" aria-describedby="jurusan-error" @enderror
+        >
+        <datalist id="daftar-jurusan-saran">
+            <option value="PPLG"></option>
+            <option value="TJKT"></option>
+            <option value="DKV"></option>
+            <option value="AKL"></option>
+            <option value="MPLB"></option>
+        </datalist>
+        @error('jurusan')
+            <span id="jurusan-error" class="form-error">{{ $message }}</span>
         @enderror
     </div>
 
@@ -84,39 +89,21 @@
         @enderror
     </div>
 
-    <div class="form-group">
-        <label for="no_telepon" class="form-label">No. Telepon (Opsional)</label>
+    <div class="form-group form-group--full">
+        <label for="no_hp" class="form-label">No. HP Siswa / Orang Tua (Opsional)</label>
         <input
             type="tel"
-            id="no_telepon"
-            name="no_telepon"
+            id="no_hp"
+            name="no_hp"
             class="form-control"
-            value="{{ old('no_telepon', $siswa->no_telepon ?? '') }}"
+            value="{{ old('no_hp', $siswa->no_hp ?? '') }}"
             placeholder="Contoh: 081234567890"
             autocomplete="tel"
             inputmode="tel"
-            @error('no_telepon') aria-invalid="true" aria-describedby="telp-error" @enderror
+            @error('no_hp') aria-invalid="true" aria-describedby="no_hp-error" @enderror
         >
-        @error('no_telepon')
-            <span id="telp-error" class="form-error">{{ $message }}</span>
-        @enderror
-    </div>
-
-    <div class="form-group form-group--full">
-        <label for="alamat" class="form-label">
-            Alamat <span class="required-mark" aria-hidden="true">*</span>
-        </label>
-        <textarea
-            id="alamat"
-            name="alamat"
-            class="form-control"
-            rows="3"
-            placeholder="Alamat tempat tinggal siswa"
-            required
-            @error('alamat') aria-invalid="true" aria-describedby="alamat-error" @enderror
-        >{{ old('alamat', $siswa->alamat ?? '') }}</textarea>
-        @error('alamat')
-            <span id="alamat-error" class="form-error">{{ $message }}</span>
+        @error('no_hp')
+            <span id="no_hp-error" class="form-error">{{ $message }}</span>
         @enderror
     </div>
 </div>

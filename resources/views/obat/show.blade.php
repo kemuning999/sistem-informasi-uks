@@ -4,10 +4,14 @@
 @section('topbar_title', 'Detail Obat')
 
 @section('content')
+@php
+    $fotoUrl = $obat->getFotoUrl();
+@endphp
+
 <div class="page-header">
     <div>
         <h1 class="page-heading">{{ $obat->nama_obat }}</h1>
-        <p class="page-subtitle">{{ $obat->kategori }} | Sisa stok: {{ $obat->stok }} {{ $obat->satuan }}</p>
+        <p class="page-subtitle">{{ $obat->kategori }} | Sisa stok: {{ $obat->jumlah_stok }} {{ $obat->satuan }}</p>
     </div>
     <div class="action-group">
         <a href="{{ route('obat.edit', $obat) }}" class="btn btn-primary">Edit</a>
@@ -42,13 +46,13 @@
                 <td>{{ $obat->kategori }}</td>
             </tr>
             <tr>
-                <th scope="row">Stok Tersedia</th>
-                <td class="num-col">{{ $obat->stok }} {{ $obat->satuan }}</td>
+                <th scope="row">Jumlah Stok</th>
+                <td class="num-col">{{ $obat->jumlah_stok }} {{ $obat->satuan }}</td>
             </tr>
             <tr>
                 <th scope="row">Status Persediaan</th>
                 <td>
-                    @if ($obat->stok === 0)
+                    @if ($obat->jumlah_stok === 0)
                         <span class="badge badge-danger">Habis</span>
                     @elseif ($obat->isStokMenipis())
                         <span class="badge badge-warning">Menipis</span>
@@ -58,16 +62,25 @@
                 </td>
             </tr>
             <tr>
-                <th scope="row">Keterangan</th>
-                <td>{{ $obat->keterangan ?: '-' }}</td>
+                <th scope="row">Tanggal Kedaluwarsa</th>
+                <td class="num-col">
+                    {{ $obat->tanggal_kadaluarsa?->translatedFormat('d F Y') ?? '-' }}
+                    @if ($obat->isKadaluarsa())
+                        <span class="badge badge-danger">Sudah Kedaluwarsa</span>
+                    @elseif ($obat->isHampirKadaluarsa())
+                        <span class="badge badge-warning">Mendekati Kedaluwarsa</span>
+                    @else
+                        <span class="badge badge-neutral">Berlaku</span>
+                    @endif
+                </td>
             </tr>
             <tr>
-                <th scope="row">Gambar Obat</th>
+                <th scope="row">Foto Obat</th>
                 <td>
-                    @if ($obat->gambar)
-                        <img src="{{ asset('storage/' . $obat->gambar) }}" alt="Foto {{ $obat->nama_obat }}" class="detail-image">
+                    @if ($fotoUrl)
+                        <img src="{{ $fotoUrl }}" alt="Foto {{ $obat->nama_obat }}" class="detail-image">
                     @else
-                        <span>Belum ada gambar yang diunggah.</span>
+                        <span>Belum ada foto yang diunggah.</span>
                     @endif
                 </td>
             </tr>
@@ -92,7 +105,7 @@
                     <tr>
                         <th>Tanggal</th>
                         <th>Siswa</th>
-                        <th>Kelas</th>
+                        <th>Kelas / Jurusan</th>
                         <th>Jumlah Diberikan</th>
                         <th>Aksi</th>
                     </tr>
@@ -102,7 +115,7 @@
                         <tr>
                             <td class="num-col">{{ $riwayat->tanggal_kunjungan->format('d/m/Y') }}</td>
                             <td>{{ $riwayat->siswa?->nama ?? '-' }}</td>
-                            <td>{{ $riwayat->siswa?->kelas ?? '-' }}</td>
+                            <td>{{ $riwayat->siswa ? $riwayat->siswa->kelas . ' - ' . $riwayat->siswa->jurusan : '-' }}</td>
                             <td class="num-col">{{ $riwayat->jumlah_obat }} {{ $obat->satuan }}</td>
                             <td>
                                 <a href="{{ route('kunjungan.show', $riwayat) }}" class="btn btn-secondary btn-sm">Detail</a>

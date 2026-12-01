@@ -12,63 +12,58 @@ class SiswaTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_crud_siswa_and_search_filter(): void
+    public function test_crud_siswa_with_separated_search_and_filter(): void
     {
         $response = $this->post(route('siswa.store'), [
-            'nis' => '2026990001',
             'nama' => 'Budi Santoso',
-            'kelas' => 'X PPLG 1',
+            'kelas' => 'XI D',
+            'jurusan' => 'PPLG',
             'jenis_kelamin' => 'Laki-laki',
-            'alamat' => 'Jl. Merdeka No. 10',
-            'no_telepon' => '081234567890',
+            'no_hp' => '081234567890',
         ]);
 
-        $siswa = Siswa::where('nis', '2026990001')->firstOrFail();
+        $siswa = Siswa::where('nama', 'Budi Santoso')->firstOrFail();
         $response->assertRedirect(route('siswa.show', $siswa));
 
-        $this->post(route('siswa.store'), [
-            'nis' => '2026990001',
-            'nama' => 'Nama Lain',
-            'kelas' => 'X PPLG 2',
-            'jenis_kelamin' => 'Perempuan',
-            'alamat' => 'Jl. Melati No. 5',
-        ])->assertSessionHasErrors('nis');
-
         Siswa::create([
-            'nis' => '2026990002',
             'nama' => 'Citra Lestari',
-            'kelas' => 'XI TKJ 1',
+            'kelas' => 'XI B',
+            'jurusan' => 'TJKT',
             'jenis_kelamin' => 'Perempuan',
-            'alamat' => 'Jl. Mawar No. 3',
+            'no_hp' => null,
         ]);
 
-        $this->get(route('siswa.index', ['search' => '2026990001']))
+        // Uji pencarian terpisah
+        $this->get(route('siswa.index', ['search' => 'Budi']))
             ->assertOk()
             ->assertSee('Budi Santoso')
             ->assertDontSee('Citra Lestari');
 
-        $this->get(route('siswa.index', ['kelas' => 'XI TKJ 1']))
+        // Uji filter terpisah
+        $this->get(route('siswa.index', ['jurusan' => 'TJKT', 'jenis_kelamin' => 'Perempuan']))
             ->assertOk()
             ->assertSee('Citra Lestari')
             ->assertDontSee('Budi Santoso');
 
         $this->get(route('siswa.show', $siswa))
             ->assertOk()
-            ->assertSee('Budi Santoso');
+            ->assertSee('Budi Santoso')
+            ->assertSee('PPLG');
 
         $this->put(route('siswa.update', $siswa), [
-            'nis' => '2026990001',
             'nama' => 'Budi Santoso Putra',
             'kelas' => 'XI PPLG 1',
+            'jurusan' => 'PPLG',
             'jenis_kelamin' => 'Laki-laki',
-            'alamat' => 'Jl. Merdeka No. 15',
-            'no_telepon' => '081234567899',
+            'no_hp' => '081234567899',
         ])->assertRedirect(route('siswa.show', $siswa));
 
         $this->assertDatabaseHas('siswa', [
             'id' => $siswa->id,
             'nama' => 'Budi Santoso Putra',
             'kelas' => 'XI PPLG 1',
+            'jurusan' => 'PPLG',
+            'no_hp' => '081234567899',
         ]);
 
         $this->delete(route('siswa.destroy', $siswa))
@@ -76,29 +71,42 @@ class SiswaTest extends TestCase
         $this->assertDatabaseMissing('siswa', ['id' => $siswa->id]);
     }
 
+    public function test_siswa_validation_rejects_missing_and_invalid_fields(): void
+    {
+        $this->post(route('siswa.store'), [
+            'nama' => '',
+            'kelas' => '',
+            'jurusan' => '',
+            'jenis_kelamin' => 'Tidak Diketahui',
+            'no_hp' => 'abc-tidak-valid',
+        ])->assertSessionHasErrors(['nama', 'kelas', 'jurusan', 'jenis_kelamin', 'no_hp']);
+
+        $this->assertDatabaseCount('siswa', 0);
+    }
+
     public function test_siswa_with_kunjungan_cannot_be_deleted(): void
     {
         $siswa = Siswa::create([
-            'nis' => '2026990003',
             'nama' => 'Dina Marlina',
-            'kelas' => 'XII AKL 1',
+            'kelas' => 'XII D',
+            'jurusan' => 'AKL',
             'jenis_kelamin' => 'Perempuan',
-            'alamat' => 'Jl. Anggrek No. 2',
+            'no_hp' => null,
         ]);
 
         $obat = Obat::create([
-            'nama_obat' => 'Paracetamol 500 mg',
-            'kategori' => 'Obat Bebas',
-            'stok' => 15,
-            'satuan' => 'Tablet',
+            'nama_obat' => 'Paracetamol',
+            'kategori' => 'Obat Demam',
+            'jumlah_stok' => 15,
+            'satuan' => 'tablet',
+            'tanggal_kadaluarsa' => '2027-12-31',
         ]);
 
         Kunjungan::create([
             'siswa_id' => $siswa->id,
             'obat_id' => $obat->id,
             'tanggal_kunjungan' => now()->toDateString(),
-            'keluhan' => 'Demam',
-            'tindakan' => 'Istirahat dan minum obat',
+            'keluhan' => 'Demam ringan',
             'jumlah_obat' => 1,
         ]);
 

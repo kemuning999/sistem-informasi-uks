@@ -16,48 +16,89 @@
     </div>
 </div>
 
-<search>
-    <form action="{{ route('siswa.index') }}" method="GET" class="filter-bar" aria-label="Pencarian dan filter siswa">
-        <div class="filter-field">
-            <label for="search" class="form-label">Cari NIS atau Nama</label>
-            <input
-                type="search"
-                id="search"
-                name="search"
-                class="form-control"
-                value="{{ $filters['search'] ?? '' }}"
-                placeholder="Ketik NIS atau nama siswa"
-                autocapitalize="none"
-                spellcheck="false"
-            >
-        </div>
+@php
+    $hasSearch = $search !== '';
+    $hasFilter = collect($filters)->filter(fn ($value) => filled($value))->isNotEmpty();
+@endphp
 
-        <div class="filter-field">
-            <label for="kelas" class="form-label">Filter Kelas</label>
-            <select id="kelas" name="kelas" class="form-control">
-                <option value="">Semua Kelas</option>
-                @foreach ($daftarKelas as $kelasItem)
-                    <option value="{{ $kelasItem }}" @selected(($filters['kelas'] ?? '') === $kelasItem)>
-                        {{ $kelasItem }}
-                    </option>
-                @endforeach
-            </select>
-        </div>
+<div class="toolbar-stack">
+    <search class="toolbar-panel" aria-label="Pencarian data siswa">
+        <p class="toolbar-title">Pencarian Data</p>
+        <form action="{{ route('siswa.index') }}" method="GET" class="filter-bar">
+            <div class="filter-field">
+                <label for="search" class="form-label">Cari Nama atau No. HP Siswa</label>
+                <input
+                    type="search"
+                    id="search"
+                    name="search"
+                    class="form-control"
+                    value="{{ $search }}"
+                    placeholder="Ketik nama siswa atau nomor HP"
+                    autocapitalize="none"
+                    spellcheck="false"
+                >
+            </div>
 
-        <div class="filter-actions">
-            <button type="submit" class="btn btn-primary">Cari</button>
-            @if (! empty($filters['search']) || ! empty($filters['kelas']))
-                <a href="{{ route('siswa.index') }}" class="btn btn-secondary">Reset</a>
-            @endif
-        </div>
-    </form>
-</search>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">Cari</button>
+                @if ($hasSearch)
+                    <a href="{{ route('siswa.index') }}" class="btn btn-secondary">Reset Pencarian</a>
+                @endif
+            </div>
+        </form>
+    </search>
+
+    <section class="toolbar-panel" aria-label="Filter data siswa">
+        <p class="toolbar-title">Filter Data</p>
+        <form action="{{ route('siswa.index') }}" method="GET" class="filter-bar">
+            <div class="filter-field">
+                <label for="kelas" class="form-label">Kelas</label>
+                <select id="kelas" name="kelas" class="form-control">
+                    <option value="">Semua Kelas</option>
+                    @foreach ($daftarKelas as $kelasItem)
+                        <option value="{{ $kelasItem }}" @selected(($filters['kelas'] ?? '') === $kelasItem)>
+                            {{ $kelasItem }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div class="filter-field">
+                <label for="jurusan" class="form-label">Jurusan</label>
+                <select id="jurusan" name="jurusan" class="form-control">
+                    <option value="">Semua Jurusan</option>
+                    @foreach ($daftarJurusan as $jurusanItem)
+                        <option value="{{ $jurusanItem }}" @selected(($filters['jurusan'] ?? '') === $jurusanItem)>
+                            {{ $jurusanItem }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div class="filter-field">
+                <label for="jenis_kelamin" class="form-label">Jenis Kelamin</label>
+                <select id="jenis_kelamin" name="jenis_kelamin" class="form-control">
+                    <option value="">Semua Jenis Kelamin</option>
+                    <option value="Laki-laki" @selected(($filters['jenis_kelamin'] ?? '') === 'Laki-laki')>Laki-laki</option>
+                    <option value="Perempuan" @selected(($filters['jenis_kelamin'] ?? '') === 'Perempuan')>Perempuan</option>
+                </select>
+            </div>
+
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">Filter</button>
+                @if ($hasFilter)
+                    <a href="{{ route('siswa.index') }}" class="btn btn-secondary">Reset Filter</a>
+                @endif
+            </div>
+        </form>
+    </section>
+</div>
 
 @if ($siswa->isEmpty())
     <div class="empty-state">
-        @if (! empty($filters['search']) || ! empty($filters['kelas']))
+        @if ($hasSearch || $hasFilter)
             <h2 class="empty-state-title">Data siswa tidak ditemukan</h2>
-            <p class="empty-state-text">Tidak ada siswa yang sesuai dengan kata kunci atau kelas yang dipilih.</p>
+            <p class="empty-state-text">Tidak ada siswa yang sesuai dengan kata kunci pencarian atau filter yang dipilih.</p>
             <a href="{{ route('siswa.index') }}" class="btn btn-secondary">Tampilkan Semua Siswa</a>
         @else
             <h2 class="empty-state-title">Belum ada data siswa</h2>
@@ -72,11 +113,11 @@
             <thead>
                 <tr>
                     <th>No</th>
-                    <th>NIS</th>
                     <th>Nama Siswa</th>
                     <th>Kelas</th>
+                    <th>Jurusan</th>
                     <th>Jenis Kelamin</th>
-                    <th>No. Telepon</th>
+                    <th>No. HP</th>
                     <th>Kunjungan</th>
                     <th>Aksi</th>
                 </tr>
@@ -85,11 +126,11 @@
                 @foreach ($siswa as $index => $item)
                     <tr>
                         <td class="num-col">{{ $siswa->firstItem() + $index }}</td>
-                        <td class="num-col">{{ $item->nis }}</td>
                         <td><strong>{{ $item->nama }}</strong></td>
                         <td>{{ $item->kelas }}</td>
+                        <td>{{ $item->jurusan }}</td>
                         <td>{{ $item->jenis_kelamin }}</td>
-                        <td class="num-col">{{ $item->no_telepon ?: '-' }}</td>
+                        <td class="num-col">{{ $item->no_hp ?: '-' }}</td>
                         <td class="num-col">
                             <span class="badge badge-neutral">{{ $item->kunjungan_count }} kali</span>
                         </td>
@@ -102,7 +143,7 @@
                                     method="POST"
                                     data-confirm-delete
                                     data-confirm-title="Hapus Data Siswa"
-                                    data-confirm-message="Yakin ingin menghapus data siswa {{ $item->nama }} ({{ $item->nis }})?"
+                                    data-confirm-message="Yakin ingin menghapus data siswa {{ $item->nama }} ({{ $item->kelas }})?"
                                 >
                                     @csrf
                                     @method('DELETE')

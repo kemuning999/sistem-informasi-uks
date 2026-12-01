@@ -17,16 +17,18 @@ use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
- * Mengelola CRUD kunjungan UKS dengan pengelolaan stok obat berbasis transaksi.
+ * Mengelola CRUD kunjungan UKS dengan pengelolaan jumlah stok obat berbasis transaksi.
  */
 class KunjunganController extends Controller
 {
     public function index(Request $request): View
     {
-        $filters = $request->only(['search', 'siswa_id', 'kelas', 'obat_id', 'tanggal_dari', 'tanggal_sampai']);
+        $search = trim((string) $request->query('search', ''));
+        $filters = $request->only(['siswa_id', 'kelas', 'jurusan', 'obat_id', 'tanggal_dari', 'tanggal_sampai']);
 
         $kunjungan = Kunjungan::query()
             ->with(['siswa', 'obat'])
+            ->search($search)
             ->filter($filters)
             ->orderByDesc('tanggal_kunjungan')
             ->orderByDesc('id')
@@ -35,13 +37,16 @@ class KunjunganController extends Controller
 
         $daftarSiswa = Siswa::query()->orderBy('kelas')->orderBy('nama')->get();
         $daftarKelas = Siswa::query()->select('kelas')->distinct()->orderBy('kelas')->pluck('kelas');
+        $daftarJurusan = Siswa::query()->select('jurusan')->distinct()->orderBy('jurusan')->pluck('jurusan');
         $daftarObat = Obat::query()->orderBy('nama_obat')->get();
 
         return view('kunjungan.index', compact(
             'kunjungan',
             'daftarSiswa',
             'daftarKelas',
+            'daftarJurusan',
             'daftarObat',
+            'search',
             'filters'
         ));
     }
@@ -63,13 +68,13 @@ class KunjunganController extends Controller
             $obat = Obat::query()->lockForUpdate()->findOrFail($data['obat_id']);
             $jumlah = (int) $data['jumlah_obat'];
 
-            if ($obat->stok < $jumlah) {
+            if ($obat->jumlah_stok < $jumlah) {
                 throw ValidationException::withMessages([
-                    'jumlah_obat' => "Stok obat {$obat->nama_obat} tidak mencukupi. Tersedia {$obat->stok} {$obat->satuan}.",
+                    'jumlah_obat' => "Stok obat {$obat->nama_obat} tidak mencukupi. Tersedia {$obat->jumlah_stok} {$obat->satuan}.",
                 ]);
             }
 
-            $obat->stok -= $jumlah;
+            $obat->jumlah_stok -= $jumlah;
             $obat->save();
 
             return Kunjungan::create($data);
@@ -107,7 +112,7 @@ class KunjunganController extends Controller
             $newObatId = (int) $data['obat_id'];
             $newJumlah = (int) $data['jumlah_obat'];
 
-            // Kunci baris obat secara terurut agar tidak terjadi deadlock saat dua proses mengubah obat bersamaan.
+            // Kunci baris obat secara terurut agar tidak terjadi deadlock saat pembaruan bersamaan.
             $obatIds = collect([$oldObatId, $newObatId])->unique()->sort()->values();
             $lockedObat = Obat::query()
                 ->whereIn('id', $obatIds)
@@ -119,16 +124,16 @@ class KunjunganController extends Controller
             $oldObat = $lockedObat->get($oldObatId);
             $newObat = $lockedObat->get($newObatId);
 
-            $oldObat->stok += $oldJumlah;
+            $oldObat->jumlah_stok += $oldJumlah;
             $oldObat->save();
 
-            if ($newObat->stok < $newJumlah) {
+            if ($newObat->jumlah_stok < $newJumlah) {
                 throw ValidationException::withMessages([
-                    'jumlah_obat' => "Stok obat {$newObat->nama_obat} tidak mencukupi. Tersedia {$newObat->stok} {$newObat->satuan}.",
+                    'jumlah_obat' => "Stok obat {$newObat->nama_obat} tidak mencukupi. Tersedia {$newObat->jumlah_stok} {$newObat->satuan}.",
                 ]);
             }
 
-            $newObat->stok -= $newJumlah;
+            $newObat->jumlah_stok -= $newJumlah;
             $newObat->save();
 
             $lockedKunjungan->update($data);
@@ -145,7 +150,7 @@ class KunjunganController extends Controller
             $lockedKunjungan = Kunjungan::query()->lockForUpdate()->findOrFail($kunjungan->id);
             $obat = Obat::query()->lockForUpdate()->findOrFail($lockedKunjungan->obat_id);
 
-            $obat->stok += $lockedKunjungan->jumlah_obat;
+            $obat->jumlah_stok += $lockedKunjungan->jumlah_obat;
             $obat->save();
 
             $lockedKunjungan->delete();
@@ -158,19 +163,23 @@ class KunjunganController extends Controller
 
     public function exportExcel(Request $request): BinaryFileResponse
     {
-        $filters = $request->only(['search', 'siswa_id', 'kelas', 'obat_id', 'tanggal_dari', 'tanggal_sampai']);
+        $search = trim((string) $request->query('search', ''));
+        $filters = $request->only(['siswa_id', 'kelas', 'jurusan', 'obat_id', 'tanggal_dari', 'tanggal_sampai']);
 
         return Excel::download(
-            new KunjunganExport($filters),
+            new KunjunganExport($search, $filters),
             'riwayat-kunjungan-uks-' . now()->format('Y-m-d') . '.xlsx'
         );
     }
 
     public function exportPdf(Request $request): Response
     {
-        $filters = $request->only(['search', 'siswa_id', 'kelas', 'obat_id', 'tanggal_dari', 'tanggal_sampai']);
+        $search = trim((string) $request->query('search', ''));
+        $filters = $request->only(['siswa_id', 'kelas', 'jurusan', 'obat_id', 'tanggal_dari', 'tanggal_sampai']);
+
         $kunjungan = Kunjungan::query()
             ->with(['siswa', 'obat'])
+            ->search($search)
             ->filter($filters)
             ->orderByDesc('tanggal_kunjungan')
             ->orderByDesc('id')
@@ -178,6 +187,7 @@ class KunjunganController extends Controller
 
         $pdf = Pdf::loadView('pdf.kunjungan', [
             'kunjungan' => $kunjungan,
+            'search' => $search,
             'filters' => $filters,
             'tanggalExport' => now(),
         ])->setPaper('a4', 'landscape');
@@ -192,9 +202,7 @@ class KunjunganController extends Controller
             'obat_id' => ['required', 'integer', 'exists:obat,id'],
             'tanggal_kunjungan' => ['required', 'date'],
             'keluhan' => ['required', 'string', 'max:1000'],
-            'tindakan' => ['required', 'string', 'max:1000'],
             'jumlah_obat' => ['required', 'integer', 'min:1'],
-            'keterangan' => ['nullable', 'string', 'max:1000'],
         ]);
     }
 }

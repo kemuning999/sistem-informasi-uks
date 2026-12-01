@@ -18,13 +18,16 @@ class ObatExport implements FromCollection, ShouldAutoSize, WithHeadings, WithMa
 {
     private int $nomor = 0;
 
-    public function __construct(private readonly array $filters = [])
-    {
+    public function __construct(
+        private readonly string $search = '',
+        private readonly array $filters = []
+    ) {
     }
 
     public function collection(): Enumerable
     {
         return Obat::query()
+            ->search($this->search)
             ->filter($this->filters)
             ->orderBy('nama_obat')
             ->get();
@@ -36,28 +39,35 @@ class ObatExport implements FromCollection, ShouldAutoSize, WithHeadings, WithMa
             'No',
             'Nama Obat',
             'Kategori',
-            'Stok',
+            'Jumlah Stok',
             'Satuan',
             'Status Stok',
-            'Keterangan',
+            'Tanggal Kadaluarsa',
+            'Status Kadaluarsa',
         ];
     }
 
     public function map(mixed $row): array
     {
         $this->nomor++;
-        $statusStok = $row->stok === 0
+
+        $statusStok = $row->jumlah_stok === 0
             ? 'Habis'
             : ($row->isStokMenipis() ? 'Menipis' : 'Aman');
+
+        $statusKadaluarsa = $row->isKadaluarsa()
+            ? 'Kadaluarsa'
+            : ($row->isHampirKadaluarsa() ? 'Mendekati Kadaluarsa' : 'Berlaku');
 
         return [
             $this->nomor,
             $row->nama_obat,
             $row->kategori,
-            $row->stok,
+            $row->jumlah_stok,
             $row->satuan,
             $statusStok,
-            $row->keterangan ?: '-',
+            $row->tanggal_kadaluarsa?->format('d/m/Y') ?? '-',
+            $statusKadaluarsa,
         ];
     }
 

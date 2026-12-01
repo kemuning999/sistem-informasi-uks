@@ -10,12 +10,11 @@ return new class extends Migration
     {
         Schema::create('siswa', function (Blueprint $table) {
             $table->id();
-            $table->string('nis', 30)->unique();
-            $table->string('nama', 120);
+            $table->string('nama', 120)->index();
             $table->string('kelas', 30)->index();
+            $table->string('jurusan', 60)->index();
             $table->enum('jenis_kelamin', ['Laki-laki', 'Perempuan']);
-            $table->text('alamat');
-            $table->string('no_telepon', 25)->nullable();
+            $table->string('no_hp', 25)->nullable();
             $table->timestamps();
         });
     }

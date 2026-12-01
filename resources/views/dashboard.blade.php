@@ -58,7 +58,7 @@
                     <tr>
                         <th>Tanggal</th>
                         <th>Nama Siswa</th>
-                        <th>Kelas</th>
+                        <th>Kelas / Jurusan</th>
                         <th>Keluhan</th>
                         <th>Obat Diberikan</th>
                         <th>Aksi</th>
@@ -69,7 +69,7 @@
                         <tr>
                             <td class="num-col">{{ $item->tanggal_kunjungan->format('d/m/Y') }}</td>
                             <td>{{ $item->siswa?->nama ?? '-' }}</td>
-                            <td>{{ $item->siswa?->kelas ?? '-' }}</td>
+                            <td>{{ $item->siswa ? $item->siswa->kelas . ' - ' . $item->siswa->jurusan : '-' }}</td>
                             <td>{{ \Illuminate\Support\Str::limit($item->keluhan, 55) }}</td>
                             <td>
                                 {{ $item->obat?->nama_obat ?? '-' }}
@@ -104,7 +104,8 @@
                     <tr>
                         <th>Nama Obat</th>
                         <th>Kategori</th>
-                        <th>Sisa Stok</th>
+                        <th>Jumlah Stok</th>
+                        <th>Tanggal Kedaluwarsa</th>
                         <th>Status</th>
                         <th>Aksi</th>
                     </tr>
@@ -114,12 +115,64 @@
                         <tr>
                             <td>{{ $item->nama_obat }}</td>
                             <td>{{ $item->kategori }}</td>
-                            <td class="num-col">{{ $item->stok }} {{ $item->satuan }}</td>
+                            <td class="num-col">{{ $item->jumlah_stok }} {{ $item->satuan }}</td>
+                            <td class="num-col">{{ $item->tanggal_kadaluarsa?->format('d/m/Y') ?? '-' }}</td>
                             <td>
-                                @if ($item->stok === 0)
+                                @if ($item->jumlah_stok === 0)
                                     <span class="badge badge-danger">Habis</span>
                                 @else
                                     <span class="badge badge-warning">Menipis</span>
+                                @endif
+                            </td>
+                            <td>
+                                <a href="{{ route('obat.edit', $item) }}" class="btn btn-secondary btn-sm">Edit</a>
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    @endif
+</section>
+
+<section class="section-block" aria-labelledby="expiry-heading">
+    <div class="section-header">
+        <h2 id="expiry-heading" class="section-title">
+            Obat Kedaluwarsa / Mendekati Kedaluwarsa ({{ $jumlahObatPerluPerhatianKadaluarsa }})
+        </h2>
+        <a href="{{ route('obat.index', ['kadaluarsa_status' => 'hampir_kadaluarsa']) }}" class="btn btn-secondary btn-sm">Periksa Obat</a>
+    </div>
+
+    @if ($obatKadaluarsa->isEmpty())
+        <div class="empty-state">
+            <h3 class="empty-state-title">Masa berlaku obat masih aman</h3>
+            <p class="empty-state-text">Belum ada obat yang kedaluwarsa atau mendekati tanggal kedaluwarsa dalam 30 hari.</p>
+        </div>
+    @else
+        <div tabindex="0" role="region" aria-labelledby="expiry-heading" class="table-wrapper">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Nama Obat</th>
+                        <th>Kategori</th>
+                        <th>Jumlah Stok</th>
+                        <th>Tanggal Kedaluwarsa</th>
+                        <th>Status Kedaluwarsa</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($obatKadaluarsa as $item)
+                        <tr>
+                            <td>{{ $item->nama_obat }}</td>
+                            <td>{{ $item->kategori }}</td>
+                            <td class="num-col">{{ $item->jumlah_stok }} {{ $item->satuan }}</td>
+                            <td class="num-col">{{ $item->tanggal_kadaluarsa?->format('d/m/Y') ?? '-' }}</td>
+                            <td>
+                                @if ($item->isKadaluarsa())
+                                    <span class="badge badge-danger">Kedaluwarsa</span>
+                                @else
+                                    <span class="badge badge-warning">Segera Kedaluwarsa</span>
                                 @endif
                             </td>
                             <td>

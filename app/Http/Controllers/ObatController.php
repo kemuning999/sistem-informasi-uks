@@ -9,44 +9,47 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
- * Mengelola CRUD data obat dan perlengkapan P3K, unggah gambar, serta export laporan.
+ * Mengelola CRUD data obat dan perlengkapan P3K, unggah foto ke storage, serta export laporan.
  */
 class ObatController extends Controller
 {
     private const KATEGORI_LIST = [
+        'Obat Demam',
+        'Obat Maag',
+        'Perlengkapan P3K',
         'Obat Bebas',
         'Obat Luar',
         'Obat Pencernaan',
         'Antiseptik',
-        'Perlengkapan P3K',
         'Vitamin & Suplemen',
     ];
 
     private const SATUAN_LIST = [
-        'Tablet',
-        'Kapsul',
-        'Botol',
-        'Sachet',
-        'Strip',
-        'Lembar',
-        'Kotak',
-        'Tube',
-        'Roll',
-        'Pcs',
+        'tablet',
+        'pcs',
+        'botol',
+        'kapsul',
+        'sachet',
+        'strip',
+        'lembar',
+        'kotak',
+        'tube',
+        'roll',
     ];
 
     public function index(Request $request): View
     {
-        $filters = $request->only(['search', 'kategori', 'stok_status']);
+        $search = trim((string) $request->query('search', ''));
+        $filters = $request->only(['kategori', 'stok_status', 'kadaluarsa_status']);
 
         $obat = Obat::query()
             ->withCount('kunjungan')
+            ->search($search)
             ->filter($filters)
             ->orderBy('nama_obat')
             ->paginate(10)
@@ -58,7 +61,12 @@ class ObatController extends Controller
             ->orderBy('kategori')
             ->pluck('kategori');
 
-        return view('obat.index', compact('obat', 'daftarKategori', 'filters'));
+        return view('obat.index', compact(
+            'obat',
+            'daftarKategori',
+            'search',
+            'filters'
+        ));
     }
 
     public function create(): View
@@ -72,12 +80,13 @@ class ObatController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $this->validatedData($request);
-
-        if ($request->hasFile('gambar')) {
-            $data['gambar'] = $request->file('gambar')->store('obat', 'public');
-        }
+        unset($data['gambar']);
 
         $obat = Obat::create($data);
+
+        if ($request->hasFile('gambar')) {
+            $obat->saveFoto($request->file('gambar'));
+        }
 
         return redirect()
             ->route('obat.show', $obat)
@@ -108,22 +117,14 @@ class ObatController extends Controller
     public function update(Request $request, Obat $obat): RedirectResponse
     {
         $data = $this->validatedData($request);
-        $oldImage = $obat->gambar;
-        $newImage = null;
-
-        if ($request->hasFile('gambar')) {
-            $newImage = $request->file('gambar')->store('obat', 'public');
-            $data['gambar'] = $newImage;
-        } elseif ($request->boolean('hapus_gambar')) {
-            $data['gambar'] = null;
-        } else {
-            unset($data['gambar']);
-        }
+        unset($data['gambar']);
 
         $obat->update($data);
 
-        if (($newImage !== null || $request->boolean('hapus_gambar')) && $oldImage) {
-            Storage::disk('public')->delete($oldImage);
+        if ($request->hasFile('gambar')) {
+            $obat->saveFoto($request->file('gambar'));
+        } elseif ($request->boolean('hapus_gambar')) {
+            $obat->deleteFoto();
         }
 
         return redirect()
@@ -137,17 +138,13 @@ class ObatController extends Controller
             return back()->with('error', 'Data obat tidak dapat dihapus karena masih digunakan pada riwayat kunjungan UKS.');
         }
 
-        $gambarPath = $obat->gambar;
-
         try {
             $obat->delete();
         } catch (QueryException) {
             return back()->with('error', 'Data obat tidak dapat dihapus karena masih terhubung dengan riwayat kunjungan.');
         }
 
-        if ($gambarPath) {
-            Storage::disk('public')->delete($gambarPath);
-        }
+        $obat->deleteFoto();
 
         return redirect()
             ->route('obat.index')
@@ -156,24 +153,29 @@ class ObatController extends Controller
 
     public function exportExcel(Request $request): BinaryFileResponse
     {
-        $filters = $request->only(['search', 'kategori', 'stok_status']);
+        $search = trim((string) $request->query('search', ''));
+        $filters = $request->only(['kategori', 'stok_status', 'kadaluarsa_status']);
 
         return Excel::download(
-            new ObatExport($filters),
+            new ObatExport($search, $filters),
             'data-obat-uks-' . now()->format('Y-m-d') . '.xlsx'
         );
     }
 
     public function exportPdf(Request $request): Response
     {
-        $filters = $request->only(['search', 'kategori', 'stok_status']);
+        $search = trim((string) $request->query('search', ''));
+        $filters = $request->only(['kategori', 'stok_status', 'kadaluarsa_status']);
+
         $obat = Obat::query()
+            ->search($search)
             ->filter($filters)
             ->orderBy('nama_obat')
             ->get();
 
         $pdf = Pdf::loadView('pdf.obat', [
             'obat' => $obat,
+            'search' => $search,
             'filters' => $filters,
             'tanggalExport' => now(),
         ])->setPaper('a4', 'portrait');
@@ -186,10 +188,10 @@ class ObatController extends Controller
         return $request->validate([
             'nama_obat' => ['required', 'string', 'max:120'],
             'kategori' => ['required', 'string', 'max:60'],
-            'stok' => ['required', 'integer', 'min:0'],
+            'jumlah_stok' => ['required', 'integer', 'min:0'],
             'satuan' => ['required', 'string', 'max:30'],
+            'tanggal_kadaluarsa' => ['required', 'date'],
             'gambar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
-            'keterangan' => ['nullable', 'string', 'max:1000'],
         ]);
     }
 }

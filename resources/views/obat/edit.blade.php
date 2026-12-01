@@ -7,7 +7,7 @@
 <div class="page-header">
     <div>
         <h1 class="page-heading">Edit Data Obat</h1>
-        <p class="page-subtitle">Perbarui stok, keterangan, atau gambar untuk {{ $obat->nama_obat }}.</p>
+        <p class="page-subtitle">Perbarui jumlah stok, tanggal kedaluwarsa, atau foto untuk {{ $obat->nama_obat }}.</p>
     </div>
     <div class="action-group">
         <a href="{{ route('obat.show', $obat) }}" class="btn btn-secondary">Lihat Detail</a>

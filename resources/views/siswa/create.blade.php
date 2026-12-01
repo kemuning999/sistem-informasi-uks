@@ -7,7 +7,7 @@
 <div class="page-header">
     <div>
         <h1 class="page-heading">Tambah Data Siswa</h1>
-        <p class="page-subtitle">Isi identitas siswa dengan NIS yang unik.</p>
+        <p class="page-subtitle">Isi data identitas siswa untuk pencatatan layanan UKS.</p>
     </div>
     <div class="action-group">
         <a href="{{ route('siswa.index') }}" class="btn btn-secondary">Kembali ke Daftar</a>

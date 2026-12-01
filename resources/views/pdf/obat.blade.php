@@ -4,13 +4,24 @@
 @section('report_title', 'Laporan Persediaan Obat & Perlengkapan P3K')
 @section('total_rows', (string) $obat->count())
 
-@if (! empty($filters['search']) || ! empty($filters['kategori']) || ! empty($filters['stok_status']))
-    @section('report_filter')
-        Filter:
-        @if (! empty($filters['search'])) Pencarian "{{ $filters['search'] }}" @endif
-        @if (! empty($filters['kategori'])) Kategori "{{ $filters['kategori'] }}" @endif
-        @if (! empty($filters['stok_status'])) Status "{{ $filters['stok_status'] }}" @endif
-    @endsection
+@php
+    $filterParts = [];
+    if (! empty($search)) {
+        $filterParts[] = 'Pencarian "' . $search . '"';
+    }
+    if (! empty($filters['kategori'])) {
+        $filterParts[] = 'Kategori "' . $filters['kategori'] . '"';
+    }
+    if (! empty($filters['stok_status'])) {
+        $filterParts[] = 'Stok "' . $filters['stok_status'] . '"';
+    }
+    if (! empty($filters['kadaluarsa_status'])) {
+        $filterParts[] = 'Kedaluwarsa "' . $filters['kadaluarsa_status'] . '"';
+    }
+@endphp
+
+@if (! empty($filterParts))
+    @section('report_filter', implode(', ', $filterParts))
 @endif
 
 @section('content')
@@ -23,9 +34,9 @@
                     <th style="width: 28px;">No</th>
                     <th>Nama Obat / P3K</th>
                     <th style="width: 110px;">Kategori</th>
-                    <th style="width: 75px;">Stok</th>
-                    <th style="width: 72px;">Status</th>
-                    <th>Keterangan</th>
+                    <th style="width: 85px;">Jumlah Stok</th>
+                    <th style="width: 85px;">Tgl. Kedaluwarsa</th>
+                    <th style="width: 95px;">Status</th>
                 </tr>
             </thead>
             <tbody>
@@ -34,17 +45,13 @@
                         <td class="num">{{ $index + 1 }}</td>
                         <td>{{ $item->nama_obat }}</td>
                         <td>{{ $item->kategori }}</td>
-                        <td class="num">{{ $item->stok }} {{ $item->satuan }}</td>
+                        <td class="num">{{ $item->jumlah_stok }} {{ $item->satuan }}</td>
+                        <td class="num">{{ $item->tanggal_kadaluarsa?->format('d/m/Y') ?? '-' }}</td>
                         <td>
-                            @if ($item->stok === 0)
-                                Habis
-                            @elseif ($item->isStokMenipis())
-                                Menipis
-                            @else
-                                Aman
-                            @endif
+                            {{ $item->jumlah_stok === 0 ? 'Habis' : ($item->isStokMenipis() ? 'Menipis' : 'Aman') }}
+                            /
+                            {{ $item->isKadaluarsa() ? 'Kedaluwarsa' : ($item->isHampirKadaluarsa() ? 'Segera ED' : 'Berlaku') }}
                         </td>
-                        <td>{{ $item->keterangan ?: '-' }}</td>
                     </tr>
                 @endforeach
             </tbody>

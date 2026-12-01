@@ -15,14 +15,22 @@ class DashboardController extends Controller
     public function index(): View
     {
         $batasStokMenipis = (int) config('uks.stok_menipis_batas', 10);
+        $batasKadaluarsa = now()->addDays(30)->toDateString();
 
         $totalSiswa = Siswa::count();
         $totalObat = Obat::count();
         $totalKunjungan = Kunjungan::count();
-        $jumlahObatMenipis = Obat::where('stok', '<=', $batasStokMenipis)->count();
+        $jumlahObatMenipis = Obat::where('jumlah_stok', '<=', $batasStokMenipis)->count();
+        $jumlahObatPerluPerhatianKadaluarsa = Obat::whereDate('tanggal_kadaluarsa', '<=', $batasKadaluarsa)->count();
 
-        $obatMenipis = Obat::where('stok', '<=', $batasStokMenipis)
-            ->orderBy('stok')
+        $obatMenipis = Obat::where('jumlah_stok', '<=', $batasStokMenipis)
+            ->orderBy('jumlah_stok')
+            ->orderBy('nama_obat')
+            ->take(5)
+            ->get();
+
+        $obatKadaluarsa = Obat::whereDate('tanggal_kadaluarsa', '<=', $batasKadaluarsa)
+            ->orderBy('tanggal_kadaluarsa')
             ->orderBy('nama_obat')
             ->take(5)
             ->get();
@@ -39,7 +47,9 @@ class DashboardController extends Controller
             'totalObat',
             'totalKunjungan',
             'jumlahObatMenipis',
+            'jumlahObatPerluPerhatianKadaluarsa',
             'obatMenipis',
+            'obatKadaluarsa',
             'kunjunganTerbaru'
         ));
     }

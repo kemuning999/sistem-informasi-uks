@@ -7,7 +7,7 @@
 <div class="page-header">
     <div>
         <h1 class="page-heading">Data Kunjungan UKS</h1>
-        <p class="page-subtitle">Catatan kunjungan siswa, keluhan, tindakan, serta obat yang diberikan.</p>
+        <p class="page-subtitle">Catatan kunjungan siswa, keluhan, serta obat dan jumlah yang diberikan.</p>
     </div>
     <div class="action-group">
         <a href="{{ route('kunjungan.export.excel', request()->query()) }}" class="btn btn-secondary">Export Excel</a>
@@ -17,97 +17,125 @@
 </div>
 
 @php
+    $hasSearch = $search !== '';
     $hasFilter = collect($filters)->filter(fn ($value) => filled($value))->isNotEmpty();
 @endphp
 
-<search>
-    <form action="{{ route('kunjungan.index') }}" method="GET" class="filter-bar" aria-label="Pencarian dan filter kunjungan">
-        <div class="filter-field">
-            <label for="search" class="form-label">Cari Siswa / Keluhan</label>
-            <input
-                type="search"
-                id="search"
-                name="search"
-                class="form-control"
-                value="{{ $filters['search'] ?? '' }}"
-                placeholder="Nama, NIS, atau keluhan"
-                autocapitalize="none"
-                spellcheck="false"
-            >
-        </div>
+<div class="toolbar-stack">
+    <search class="toolbar-panel" aria-label="Pencarian data kunjungan">
+        <p class="toolbar-title">Pencarian Data</p>
+        <form action="{{ route('kunjungan.index') }}" method="GET" class="filter-bar">
+            <div class="filter-field">
+                <label for="search" class="form-label">Cari Siswa, Keluhan, atau Obat</label>
+                <input
+                    type="search"
+                    id="search"
+                    name="search"
+                    class="form-control"
+                    value="{{ $search }}"
+                    placeholder="Ketik nama siswa, keluhan, atau nama obat"
+                    autocapitalize="none"
+                    spellcheck="false"
+                >
+            </div>
 
-        <div class="filter-field">
-            <label for="kelas" class="form-label">Kelas</label>
-            <select id="kelas" name="kelas" class="form-control">
-                <option value="">Semua Kelas</option>
-                @foreach ($daftarKelas as $kelasItem)
-                    <option value="{{ $kelasItem }}" @selected(($filters['kelas'] ?? '') === $kelasItem)>
-                        {{ $kelasItem }}
-                    </option>
-                @endforeach
-            </select>
-        </div>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">Cari</button>
+                @if ($hasSearch)
+                    <a href="{{ route('kunjungan.index') }}" class="btn btn-secondary">Reset Pencarian</a>
+                @endif
+            </div>
+        </form>
+    </search>
 
-        <div class="filter-field">
-            <label for="siswa_id" class="form-label">Siswa</label>
-            <select id="siswa_id" name="siswa_id" class="form-control">
-                <option value="">Semua Siswa</option>
-                @foreach ($daftarSiswa as $siswaItem)
-                    <option value="{{ $siswaItem->id }}" @selected((string) ($filters['siswa_id'] ?? '') === (string) $siswaItem->id)>
-                        {{ $siswaItem->nama }} ({{ $siswaItem->kelas }})
-                    </option>
-                @endforeach
-            </select>
-        </div>
+    <section class="toolbar-panel" aria-label="Filter data kunjungan">
+        <p class="toolbar-title">Filter Data</p>
+        <form action="{{ route('kunjungan.index') }}" method="GET" class="filter-bar">
+            <div class="filter-field">
+                <label for="kelas" class="form-label">Kelas</label>
+                <select id="kelas" name="kelas" class="form-control">
+                    <option value="">Semua Kelas</option>
+                    @foreach ($daftarKelas as $kelasItem)
+                        <option value="{{ $kelasItem }}" @selected(($filters['kelas'] ?? '') === $kelasItem)>
+                            {{ $kelasItem }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
 
-        <div class="filter-field">
-            <label for="obat_id" class="form-label">Obat</label>
-            <select id="obat_id" name="obat_id" class="form-control">
-                <option value="">Semua Obat</option>
-                @foreach ($daftarObat as $obatItem)
-                    <option value="{{ $obatItem->id }}" @selected((string) ($filters['obat_id'] ?? '') === (string) $obatItem->id)>
-                        {{ $obatItem->nama_obat }}
-                    </option>
-                @endforeach
-            </select>
-        </div>
+            <div class="filter-field">
+                <label for="jurusan" class="form-label">Jurusan</label>
+                <select id="jurusan" name="jurusan" class="form-control">
+                    <option value="">Semua Jurusan</option>
+                    @foreach ($daftarJurusan as $jurusanItem)
+                        <option value="{{ $jurusanItem }}" @selected(($filters['jurusan'] ?? '') === $jurusanItem)>
+                            {{ $jurusanItem }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
 
-        <div class="filter-field">
-            <label for="tanggal_dari" class="form-label">Dari Tanggal</label>
-            <input
-                type="date"
-                id="tanggal_dari"
-                name="tanggal_dari"
-                class="form-control"
-                value="{{ $filters['tanggal_dari'] ?? '' }}"
-            >
-        </div>
+            <div class="filter-field">
+                <label for="siswa_id" class="form-label">Siswa</label>
+                <select id="siswa_id" name="siswa_id" class="form-control">
+                    <option value="">Semua Siswa</option>
+                    @foreach ($daftarSiswa as $siswaItem)
+                        <option value="{{ $siswaItem->id }}" @selected((string) ($filters['siswa_id'] ?? '') === (string) $siswaItem->id)>
+                            {{ $siswaItem->nama }} ({{ $siswaItem->kelas }})
+                        </option>
+                    @endforeach
+                </select>
+            </div>
 
-        <div class="filter-field">
-            <label for="tanggal_sampai" class="form-label">Sampai Tanggal</label>
-            <input
-                type="date"
-                id="tanggal_sampai"
-                name="tanggal_sampai"
-                class="form-control"
-                value="{{ $filters['tanggal_sampai'] ?? '' }}"
-            >
-        </div>
+            <div class="filter-field">
+                <label for="obat_id" class="form-label">Obat</label>
+                <select id="obat_id" name="obat_id" class="form-control">
+                    <option value="">Semua Obat</option>
+                    @foreach ($daftarObat as $obatItem)
+                        <option value="{{ $obatItem->id }}" @selected((string) ($filters['obat_id'] ?? '') === (string) $obatItem->id)>
+                            {{ $obatItem->nama_obat }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
 
-        <div class="filter-actions">
-            <button type="submit" class="btn btn-primary">Filter</button>
-            @if ($hasFilter)
-                <a href="{{ route('kunjungan.index') }}" class="btn btn-secondary">Reset</a>
-            @endif
-        </div>
-    </form>
-</search>
+            <div class="filter-field">
+                <label for="tanggal_dari" class="form-label">Dari Tanggal</label>
+                <input
+                    type="date"
+                    id="tanggal_dari"
+                    name="tanggal_dari"
+                    class="form-control"
+                    value="{{ $filters['tanggal_dari'] ?? '' }}"
+                >
+            </div>
+
+            <div class="filter-field">
+                <label for="tanggal_sampai" class="form-label">Sampai Tanggal</label>
+                <input
+                    type="date"
+                    id="tanggal_sampai"
+                    name="tanggal_sampai"
+                    class="form-control"
+                    value="{{ $filters['tanggal_sampai'] ?? '' }}"
+                >
+            </div>
+
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">Filter</button>
+                @if ($hasFilter)
+                    <a href="{{ route('kunjungan.index') }}" class="btn btn-secondary">Reset Filter</a>
+                @endif
+            </div>
+        </form>
+    </section>
+</div>
 
 @if ($kunjungan->isEmpty())
     <div class="empty-state">
-        @if ($hasFilter)
+        @if ($hasSearch || $hasFilter)
             <h2 class="empty-state-title">Riwayat kunjungan tidak ditemukan</h2>
-            <p class="empty-state-text">Tidak ada catatan kunjungan yang sesuai dengan filter yang dipilih.</p>
+            <p class="empty-state-text">Tidak ada catatan kunjungan yang sesuai dengan pencarian atau filter yang dipilih.</p>
             <a href="{{ route('kunjungan.index') }}" class="btn btn-secondary">Tampilkan Semua Kunjungan</a>
         @else
             <h2 class="empty-state-title">Belum ada catatan kunjungan</h2>
@@ -124,7 +152,7 @@
                     <th>No</th>
                     <th>Tanggal</th>
                     <th>Siswa</th>
-                    <th>Kelas</th>
+                    <th>Kelas / Jurusan</th>
                     <th>Keluhan</th>
                     <th>Obat &amp; Jumlah</th>
                     <th>Aksi</th>
@@ -135,11 +163,8 @@
                     <tr>
                         <td class="num-col">{{ $kunjungan->firstItem() + $index }}</td>
                         <td class="num-col">{{ $item->tanggal_kunjungan->format('d/m/Y') }}</td>
-                        <td>
-                            <strong>{{ $item->siswa?->nama ?? '-' }}</strong><br>
-                            <span class="form-hint">NIS: {{ $item->siswa?->nis ?? '-' }}</span>
-                        </td>
-                        <td>{{ $item->siswa?->kelas ?? '-' }}</td>
+                        <td><strong>{{ $item->siswa?->nama ?? '-' }}</strong></td>
+                        <td>{{ $item->siswa ? $item->siswa->kelas . ' - ' . $item->siswa->jurusan : '-' }}</td>
                         <td>{{ \Illuminate\Support\Str::limit($item->keluhan, 55) }}</td>
                         <td>
                             {{ $item->obat?->nama_obat ?? '-' }}<br>

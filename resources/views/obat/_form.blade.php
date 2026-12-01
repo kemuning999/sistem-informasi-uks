@@ -1,3 +1,15 @@
+@php
+    $currentTanggalKadaluarsa = old(
+        'tanggal_kadaluarsa',
+        isset($obat) && $obat->tanggal_kadaluarsa
+            ? $obat->tanggal_kadaluarsa->format('Y-m-d')
+            : ''
+    );
+    $currentKategori = old('kategori', $obat->kategori ?? '');
+    $currentSatuan = old('satuan', $obat->satuan ?? '');
+    $fotoUrl = isset($obat) ? $obat->getFotoUrl() : null;
+@endphp
+
 <div class="form-grid">
     <div class="form-group">
         <label for="nama_obat" class="form-label">
@@ -9,7 +21,7 @@
             name="nama_obat"
             class="form-control"
             value="{{ old('nama_obat', $obat->nama_obat ?? '') }}"
-            placeholder="Contoh: Paracetamol 500 mg"
+            placeholder="Contoh: Paracetamol"
             required
             @error('nama_obat') aria-invalid="true" aria-describedby="nama_obat-error" @enderror
         >
@@ -31,10 +43,13 @@
         >
             <option value="">Pilih kategori</option>
             @foreach ($kategoriList as $kategoriItem)
-                <option value="{{ $kategoriItem }}" @selected(old('kategori', $obat->kategori ?? '') === $kategoriItem)>
+                <option value="{{ $kategoriItem }}" @selected($currentKategori === $kategoriItem)>
                     {{ $kategoriItem }}
                 </option>
             @endforeach
+            @if ($currentKategori !== '' && ! in_array($currentKategori, $kategoriList, true))
+                <option value="{{ $currentKategori }}" selected>{{ $currentKategori }}</option>
+            @endif
         </select>
         @error('kategori')
             <span id="kategori-error" class="form-error">{{ $message }}</span>
@@ -42,24 +57,24 @@
     </div>
 
     <div class="form-group">
-        <label for="stok" class="form-label">
-            Stok <span class="required-mark" aria-hidden="true">*</span>
+        <label for="jumlah_stok" class="form-label">
+            Jumlah Stok <span class="required-mark" aria-hidden="true">*</span>
         </label>
         <input
             type="number"
-            id="stok"
-            name="stok"
+            id="jumlah_stok"
+            name="jumlah_stok"
             class="form-control"
             min="0"
             step="1"
             inputmode="numeric"
-            value="{{ old('stok', $obat->stok ?? 0) }}"
+            value="{{ old('jumlah_stok', $obat->jumlah_stok ?? 0) }}"
             required
-            @error('stok') aria-invalid="true" aria-describedby="stok-error" @enderror
+            @error('jumlah_stok') aria-invalid="true" aria-describedby="jumlah_stok-error" @enderror
         >
         <span class="form-hint">Masukkan jumlah angka bulat (minimal 0).</span>
-        @error('stok')
-            <span id="stok-error" class="form-error">{{ $message }}</span>
+        @error('jumlah_stok')
+            <span id="jumlah_stok-error" class="form-error">{{ $message }}</span>
         @enderror
     </div>
 
@@ -76,10 +91,13 @@
         >
             <option value="">Pilih satuan</option>
             @foreach ($satuanList as $satuanItem)
-                <option value="{{ $satuanItem }}" @selected(old('satuan', $obat->satuan ?? '') === $satuanItem)>
+                <option value="{{ $satuanItem }}" @selected($currentSatuan === $satuanItem)>
                     {{ $satuanItem }}
                 </option>
             @endforeach
+            @if ($currentSatuan !== '' && ! in_array($currentSatuan, $satuanList, true))
+                <option value="{{ $currentSatuan }}" selected>{{ $currentSatuan }}</option>
+            @endif
         </select>
         @error('satuan')
             <span id="satuan-error" class="form-error">{{ $message }}</span>
@@ -87,7 +105,25 @@
     </div>
 
     <div class="form-group form-group--full">
-        <label for="gambar" class="form-label">Gambar Obat (Opsional)</label>
+        <label for="tanggal_kadaluarsa" class="form-label">
+            Tanggal Kedaluwarsa <span class="required-mark" aria-hidden="true">*</span>
+        </label>
+        <input
+            type="date"
+            id="tanggal_kadaluarsa"
+            name="tanggal_kadaluarsa"
+            class="form-control"
+            value="{{ $currentTanggalKadaluarsa }}"
+            required
+            @error('tanggal_kadaluarsa') aria-invalid="true" aria-describedby="tanggal_kadaluarsa-error" @enderror
+        >
+        @error('tanggal_kadaluarsa')
+            <span id="tanggal_kadaluarsa-error" class="form-error">{{ $message }}</span>
+        @enderror
+    </div>
+
+    <div class="form-group form-group--full">
+        <label for="gambar" class="form-label">Foto Obat (Opsional)</label>
         <input
             type="file"
             id="gambar"
@@ -102,37 +138,22 @@
             <span id="gambar-error" class="form-error">{{ $message }}</span>
         @enderror
 
-        @if (! empty($obat?->gambar))
+        @if ($fotoUrl)
             <div style="margin-block-start: 0.75rem;">
-                <p class="form-hint" style="margin: 0 0 0.5rem;">Gambar saat ini:</p>
+                <p class="form-hint" style="margin: 0 0 0.5rem;">Foto saat ini:</p>
                 <img
                     id="gambar-preview"
-                    src="{{ asset('storage/' . $obat->gambar) }}"
-                    alt="Gambar {{ $obat->nama_obat }}"
+                    src="{{ $fotoUrl }}"
+                    alt="Foto {{ $obat->nama_obat }}"
                     class="detail-image"
                 >
                 <div class="checkbox-row" style="margin-block-start: 0.5rem;">
                     <input type="checkbox" id="hapus_gambar" name="hapus_gambar" value="1" @checked(old('hapus_gambar'))>
-                    <label for="hapus_gambar">Hapus gambar saat ini</label>
+                    <label for="hapus_gambar">Hapus foto saat ini</label>
                 </div>
             </div>
         @else
-            <img id="gambar-preview" src="" alt="Pratinjau gambar obat" class="detail-image" style="margin-block-start: 0.75rem;" hidden>
+            <img id="gambar-preview" src="" alt="Pratinjau foto obat" class="detail-image" style="margin-block-start: 0.75rem;" hidden>
         @endif
-    </div>
-
-    <div class="form-group form-group--full">
-        <label for="keterangan" class="form-label">Keterangan / Kegunaan (Opsional)</label>
-        <textarea
-            id="keterangan"
-            name="keterangan"
-            class="form-control"
-            rows="3"
-            placeholder="Catatan aturan pakai atau kegunaan obat"
-            @error('keterangan') aria-invalid="true" aria-describedby="keterangan-error" @enderror
-        >{{ old('keterangan', $obat->keterangan ?? '') }}</textarea>
-        @error('keterangan')
-            <span id="keterangan-error" class="form-error">{{ $message }}</span>
-        @enderror
     </div>
 </div>

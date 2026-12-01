@@ -19,7 +19,7 @@
 
 <section class="detail-box" aria-labelledby="detail-kunjungan-heading">
     <div class="detail-box-header">
-        <h2 id="detail-kunjungan-heading" class="section-title">Rincian Pemeriksaan &amp; Obat</h2>
+        <h2 id="detail-kunjungan-heading" class="section-title">Rincian Kunjungan &amp; Obat</h2>
         <form
             action="{{ route('kunjungan.destroy', $kunjungan) }}"
             method="POST"
@@ -44,7 +44,7 @@
                 <td>
                     @if ($kunjungan->siswa)
                         <a href="{{ route('siswa.show', $kunjungan->siswa) }}">
-                            {{ $kunjungan->siswa->nama }} ({{ $kunjungan->siswa->nis }})
+                            {{ $kunjungan->siswa->nama }}
                         </a>
                     @else
                         -
@@ -52,8 +52,12 @@
                 </td>
             </tr>
             <tr>
-                <th scope="row">Kelas</th>
-                <td>{{ $kunjungan->siswa?->kelas ?? '-' }}</td>
+                <th scope="row">Kelas / Jurusan</th>
+                <td>{{ $kunjungan->siswa ? $kunjungan->siswa->kelas . ' - ' . $kunjungan->siswa->jurusan : '-' }}</td>
+            </tr>
+            <tr>
+                <th scope="row">Keluhan</th>
+                <td>{{ $kunjungan->keluhan }}</td>
             </tr>
             <tr>
                 <th scope="row">Obat Diberikan</th>
@@ -65,18 +69,6 @@
                         -
                     @endif
                 </td>
-            </tr>
-            <tr>
-                <th scope="row">Keluhan</th>
-                <td>{{ $kunjungan->keluhan }}</td>
-            </tr>
-            <tr>
-                <th scope="row">Tindakan Penanganan</th>
-                <td>{{ $kunjungan->tindakan }}</td>
-            </tr>
-            <tr>
-                <th scope="row">Keterangan Tambahan</th>
-                <td>{{ $kunjungan->keterangan ?: '-' }}</td>
             </tr>
         </tbody>
     </table>

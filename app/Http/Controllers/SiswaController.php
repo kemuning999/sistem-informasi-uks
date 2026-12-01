@@ -15,16 +15,18 @@ use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
- * Mengelola CRUD data siswa serta export laporan Excel dan PDF.
+ * Mengelola CRUD data siswa, pencarian, filter terpisah, serta export laporan Excel dan PDF.
  */
 class SiswaController extends Controller
 {
     public function index(Request $request): View
     {
-        $filters = $request->only(['search', 'kelas']);
+        $search = trim((string) $request->query('search', ''));
+        $filters = $request->only(['kelas', 'jurusan', 'jenis_kelamin']);
 
         $siswa = Siswa::query()
             ->withCount('kunjungan')
+            ->search($search)
             ->filter($filters)
             ->orderBy('kelas')
             ->orderBy('nama')
@@ -37,7 +39,19 @@ class SiswaController extends Controller
             ->orderBy('kelas')
             ->pluck('kelas');
 
-        return view('siswa.index', compact('siswa', 'daftarKelas', 'filters'));
+        $daftarJurusan = Siswa::query()
+            ->select('jurusan')
+            ->distinct()
+            ->orderBy('jurusan')
+            ->pluck('jurusan');
+
+        return view('siswa.index', compact(
+            'siswa',
+            'daftarKelas',
+            'daftarJurusan',
+            'search',
+            'filters'
+        ));
     }
 
     public function create(): View
@@ -74,7 +88,7 @@ class SiswaController extends Controller
 
     public function update(Request $request, Siswa $siswa): RedirectResponse
     {
-        $data = $this->validatedData($request, $siswa);
+        $data = $this->validatedData($request);
         $siswa->update($data);
 
         return redirect()
@@ -101,18 +115,22 @@ class SiswaController extends Controller
 
     public function exportExcel(Request $request): BinaryFileResponse
     {
-        $filters = $request->only(['search', 'kelas']);
+        $search = trim((string) $request->query('search', ''));
+        $filters = $request->only(['kelas', 'jurusan', 'jenis_kelamin']);
 
         return Excel::download(
-            new SiswaExport($filters),
+            new SiswaExport($search, $filters),
             'data-siswa-uks-' . now()->format('Y-m-d') . '.xlsx'
         );
     }
 
     public function exportPdf(Request $request): Response
     {
-        $filters = $request->only(['search', 'kelas']);
+        $search = trim((string) $request->query('search', ''));
+        $filters = $request->only(['kelas', 'jurusan', 'jenis_kelamin']);
+
         $siswa = Siswa::query()
+            ->search($search)
             ->filter($filters)
             ->orderBy('kelas')
             ->orderBy('nama')
@@ -120,6 +138,7 @@ class SiswaController extends Controller
 
         $pdf = Pdf::loadView('pdf.siswa', [
             'siswa' => $siswa,
+            'search' => $search,
             'filters' => $filters,
             'tanggalExport' => now(),
         ])->setPaper('a4', 'portrait');
@@ -127,15 +146,14 @@ class SiswaController extends Controller
         return $pdf->download('laporan-data-siswa-' . now()->format('Y-m-d') . '.pdf');
     }
 
-    private function validatedData(Request $request, ?Siswa $siswa = null): array
+    private function validatedData(Request $request): array
     {
         return $request->validate([
-            'nis' => ['required', 'string', 'max:30', Rule::unique('siswa', 'nis')->ignore($siswa?->id)],
             'nama' => ['required', 'string', 'max:120'],
             'kelas' => ['required', 'string', 'max:30'],
+            'jurusan' => ['required', 'string', 'max:60'],
             'jenis_kelamin' => ['required', Rule::in(['Laki-laki', 'Perempuan'])],
-            'alamat' => ['required', 'string', 'max:500'],
-            'no_telepon' => ['nullable', 'string', 'max:25'],
+            'no_hp' => ['nullable', 'string', 'max:25', 'regex:/^[0-9+\-\s()]+$/'],
         ]);
     }
 }

@@ -6,11 +6,14 @@
 
 @php
     $filterParts = [];
-    if (! empty($filters['search'])) {
-        $filterParts[] = 'Pencarian "' . $filters['search'] . '"';
+    if (! empty($search)) {
+        $filterParts[] = 'Pencarian "' . $search . '"';
     }
     if (! empty($filters['kelas'])) {
         $filterParts[] = 'Kelas "' . $filters['kelas'] . '"';
+    }
+    if (! empty($filters['jurusan'])) {
+        $filterParts[] = 'Jurusan "' . $filters['jurusan'] . '"';
     }
     if (! empty($filters['tanggal_dari'])) {
         $filterParts[] = 'Dari ' . $filters['tanggal_dari'];
@@ -21,7 +24,7 @@
 @endphp
 
 @if (! empty($filterParts))
-    @section('report_filter', 'Filter: ' . implode(', ', $filterParts))
+    @section('report_filter', implode(', ', $filterParts))
 @endif
 
 @section('content')
@@ -32,14 +35,11 @@
             <thead>
                 <tr>
                     <th style="width: 26px;">No</th>
-                    <th style="width: 68px;">Tanggal</th>
-                    <th style="width: 74px;">NIS</th>
-                    <th style="width: 115px;">Nama Siswa</th>
-                    <th style="width: 68px;">Kelas</th>
+                    <th style="width: 72px;">Tanggal</th>
+                    <th style="width: 130px;">Nama Siswa</th>
+                    <th style="width: 95px;">Kelas / Jurusan</th>
                     <th>Keluhan</th>
-                    <th>Tindakan</th>
-                    <th style="width: 110px;">Obat &amp; Jumlah</th>
-                    <th>Keterangan</th>
+                    <th style="width: 125px;">Obat &amp; Jumlah</th>
                 </tr>
             </thead>
             <tbody>
@@ -47,16 +47,13 @@
                     <tr>
                         <td class="num">{{ $index + 1 }}</td>
                         <td class="num">{{ $item->tanggal_kunjungan?->format('d/m/Y') ?? '-' }}</td>
-                        <td class="num">{{ $item->siswa?->nis ?? '-' }}</td>
                         <td>{{ $item->siswa?->nama ?? '-' }}</td>
-                        <td>{{ $item->siswa?->kelas ?? '-' }}</td>
+                        <td>{{ $item->siswa ? $item->siswa->kelas . ' - ' . $item->siswa->jurusan : '-' }}</td>
                         <td>{{ $item->keluhan }}</td>
-                        <td>{{ $item->tindakan }}</td>
                         <td>
                             {{ $item->obat?->nama_obat ?? '-' }}
                             ({{ $item->jumlah_obat }} {{ $item->obat?->satuan ?? '' }})
                         </td>
-                        <td>{{ $item->keterangan ?: '-' }}</td>
                     </tr>
                 @endforeach
             </tbody>

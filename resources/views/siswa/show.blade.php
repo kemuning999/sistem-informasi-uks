@@ -7,7 +7,7 @@
 <div class="page-header">
     <div>
         <h1 class="page-heading">{{ $siswa->nama }}</h1>
-        <p class="page-subtitle">NIS {{ $siswa->nis }} | Kelas {{ $siswa->kelas }}</p>
+        <p class="page-subtitle">Kelas {{ $siswa->kelas }} | Jurusan {{ $siswa->jurusan }}</p>
     </div>
     <div class="action-group">
         <a href="{{ route('kunjungan.create', ['siswa_id' => $siswa->id]) }}" class="btn btn-primary">Tambah Kunjungan</a>
@@ -35,10 +35,6 @@
     <table class="detail-table">
         <tbody>
             <tr>
-                <th scope="row">NIS</th>
-                <td class="num-col">{{ $siswa->nis }}</td>
-            </tr>
-            <tr>
                 <th scope="row">Nama Lengkap</th>
                 <td>{{ $siswa->nama }}</td>
             </tr>
@@ -47,16 +43,16 @@
                 <td>{{ $siswa->kelas }}</td>
             </tr>
             <tr>
+                <th scope="row">Jurusan</th>
+                <td>{{ $siswa->jurusan }}</td>
+            </tr>
+            <tr>
                 <th scope="row">Jenis Kelamin</th>
                 <td>{{ $siswa->jenis_kelamin }}</td>
             </tr>
             <tr>
-                <th scope="row">No. Telepon</th>
-                <td class="num-col">{{ $siswa->no_telepon ?: '-' }}</td>
-            </tr>
-            <tr>
-                <th scope="row">Alamat</th>
-                <td>{{ $siswa->alamat }}</td>
+                <th scope="row">No. HP</th>
+                <td class="num-col">{{ $siswa->no_hp ?: '-' }}</td>
             </tr>
             <tr>
                 <th scope="row">Total Kunjungan UKS</th>
@@ -84,7 +80,6 @@
                     <tr>
                         <th>Tanggal</th>
                         <th>Keluhan</th>
-                        <th>Tindakan</th>
                         <th>Obat Diberikan</th>
                         <th>Aksi</th>
                     </tr>
@@ -94,7 +89,6 @@
                         <tr>
                             <td class="num-col">{{ $riwayat->tanggal_kunjungan->format('d/m/Y') }}</td>
                             <td>{{ $riwayat->keluhan }}</td>
-                            <td>{{ $riwayat->tindakan }}</td>
                             <td>
                                 {{ $riwayat->obat?->nama_obat ?? '-' }}
                                 ({{ $riwayat->jumlah_obat }} {{ $riwayat->obat?->satuan ?? '' }})

@@ -14,56 +14,105 @@ class ObatTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_crud_obat_with_image_upload_replacement_and_delete(): void
+    public function test_crud_obat_with_photo_upload_without_extra_column_and_search_filter(): void
     {
         Storage::fake('public');
 
         $file1 = UploadedFile::fake()->image('paracetamol.jpg', 300, 300);
 
         $response = $this->post(route('obat.store'), [
-            'nama_obat' => 'Paracetamol 500 mg',
-            'kategori' => 'Obat Bebas',
-            'stok' => 25,
-            'satuan' => 'Tablet',
+            'nama_obat' => 'Paracetamol',
+            'kategori' => 'Obat Demam',
+            'jumlah_stok' => 25,
+            'satuan' => 'tablet',
+            'tanggal_kadaluarsa' => '2027-12-31',
             'gambar' => $file1,
-            'keterangan' => 'Penurun demam',
         ]);
 
-        $obat = Obat::where('nama_obat', 'Paracetamol 500 mg')->firstOrFail();
+        $obat = Obat::where('nama_obat', 'Paracetamol')->firstOrFail();
         $response->assertRedirect(route('obat.show', $obat));
-        $this->assertNotNull($obat->gambar);
-        Storage::disk('public')->assertExists($obat->gambar);
+        $firstPhotoPath = $obat->getFotoPath();
+        $this->assertNotNull($firstPhotoPath);
+        Storage::disk('public')->assertExists($firstPhotoPath);
 
-        $oldImage = $obat->gambar;
         $file2 = UploadedFile::fake()->image('paracetamol-baru.png', 300, 300);
 
         $this->put(route('obat.update', $obat), [
             'nama_obat' => 'Paracetamol Sirup',
-            'kategori' => 'Obat Bebas',
-            'stok' => 8,
-            'satuan' => 'Botol',
+            'kategori' => 'Obat Demam',
+            'jumlah_stok' => 8,
+            'satuan' => 'botol',
+            'tanggal_kadaluarsa' => now()->addDays(15)->toDateString(),
             'gambar' => $file2,
-            'keterangan' => 'Kemasan baru',
         ])->assertRedirect(route('obat.show', $obat));
 
         $obat->refresh();
-        Storage::disk('public')->assertMissing($oldImage);
-        Storage::disk('public')->assertExists($obat->gambar);
+        $secondPhotoPath = $obat->getFotoPath();
+        $this->assertSame("obat/{$obat->id}.png", $secondPhotoPath);
+        Storage::disk('public')->assertMissing($firstPhotoPath);
+        Storage::disk('public')->assertExists($secondPhotoPath);
 
+        Obat::create([
+            'nama_obat' => 'Antasida',
+            'kategori' => 'Obat Maag',
+            'jumlah_stok' => 30,
+            'satuan' => 'tablet',
+            'tanggal_kadaluarsa' => now()->addYear()->toDateString(),
+        ]);
+
+        // Uji pencarian terpisah
+        $this->get(route('obat.index', ['search' => 'Sirup']))
+            ->assertOk()
+            ->assertSee('Paracetamol Sirup')
+            ->assertDontSee('Antasida');
+
+        // Uji filter terpisah (stok menipis & mendekati kedaluwarsa)
         $this->get(route('obat.index', ['stok_status' => 'menipis']))
             ->assertOk()
-            ->assertSee('Paracetamol Sirup');
+            ->assertSee('Paracetamol Sirup')
+            ->assertDontSee('Antasida');
 
-        $currentImage = $obat->gambar;
+        $this->get(route('obat.index', ['kadaluarsa_status' => 'hampir_kadaluarsa']))
+            ->assertOk()
+            ->assertSee('Paracetamol Sirup')
+            ->assertDontSee('Antasida');
 
         $this->delete(route('obat.destroy', $obat))
             ->assertRedirect(route('obat.index'));
 
         $this->assertDatabaseMissing('obat', ['id' => $obat->id]);
-        Storage::disk('public')->assertMissing($currentImage);
+        Storage::disk('public')->assertMissing($secondPhotoPath);
     }
 
-    public function test_obat_validation_rejects_negative_stock_and_invalid_image(): void
+    public function test_obat_update_can_remove_existing_photo(): void
+    {
+        Storage::fake('public');
+
+        $obat = Obat::create([
+            'nama_obat' => 'Betadine',
+            'kategori' => 'Antiseptik',
+            'jumlah_stok' => 10,
+            'satuan' => 'botol',
+            'tanggal_kadaluarsa' => '2027-08-01',
+        ]);
+
+        $path = $obat->saveFoto(UploadedFile::fake()->image('betadine.jpg'));
+        Storage::disk('public')->assertExists($path);
+
+        $this->put(route('obat.update', $obat), [
+            'nama_obat' => 'Betadine',
+            'kategori' => 'Antiseptik',
+            'jumlah_stok' => 10,
+            'satuan' => 'botol',
+            'tanggal_kadaluarsa' => '2027-08-01',
+            'hapus_gambar' => '1',
+        ])->assertRedirect(route('obat.show', $obat));
+
+        Storage::disk('public')->assertMissing($path);
+        $this->assertNull($obat->fresh()->getFotoPath());
+    }
+
+    public function test_obat_validation_rejects_negative_stock_invalid_date_and_invalid_image(): void
     {
         Storage::fake('public');
 
@@ -71,34 +120,35 @@ class ObatTest extends TestCase
 
         $this->post(route('obat.store'), [
             'nama_obat' => 'Obat Uji',
-            'kategori' => 'Obat Bebas',
-            'stok' => -5,
-            'satuan' => 'Tablet',
+            'kategori' => 'Obat Demam',
+            'jumlah_stok' => -5,
+            'satuan' => 'tablet',
+            'tanggal_kadaluarsa' => 'bukan-tanggal',
             'gambar' => $invalidFile,
-        ])->assertSessionHasErrors(['stok', 'gambar']);
+        ])->assertSessionHasErrors(['jumlah_stok', 'tanggal_kadaluarsa', 'gambar']);
 
         $this->assertDatabaseCount('obat', 0);
     }
 
-    public function test_obat_used_in_kunjungan_cannot_be_deleted_and_keeps_image(): void
+    public function test_obat_used_in_kunjungan_cannot_be_deleted_and_keeps_photo(): void
     {
         Storage::fake('public');
 
-        $path = UploadedFile::fake()->image('betadine.jpg')->store('obat', 'public');
         $obat = Obat::create([
-            'nama_obat' => 'Betadine',
-            'kategori' => 'Antiseptik',
-            'stok' => 10,
-            'satuan' => 'Botol',
-            'gambar' => $path,
+            'nama_obat' => 'Plester Luka',
+            'kategori' => 'Perlengkapan P3K',
+            'jumlah_stok' => 10,
+            'satuan' => 'pcs',
+            'tanggal_kadaluarsa' => '2028-01-01',
         ]);
+        $path = $obat->saveFoto(UploadedFile::fake()->image('plester.jpg'));
 
         $siswa = Siswa::create([
-            'nis' => '2026990010',
             'nama' => 'Eko Prasetyo',
-            'kelas' => 'X PPLG 2',
+            'kelas' => 'XI D',
+            'jurusan' => 'PPLG',
             'jenis_kelamin' => 'Laki-laki',
-            'alamat' => 'Jl. Sudirman No. 1',
+            'no_hp' => null,
         ]);
 
         Kunjungan::create([
@@ -106,7 +156,6 @@ class ObatTest extends TestCase
             'obat_id' => $obat->id,
             'tanggal_kunjungan' => now()->toDateString(),
             'keluhan' => 'Luka lecet',
-            'tindakan' => 'Dibersihkan antiseptik',
             'jumlah_obat' => 1,
         ]);
 

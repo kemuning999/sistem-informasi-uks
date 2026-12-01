@@ -18,9 +18,7 @@ class Kunjungan extends Model
         'obat_id',
         'tanggal_kunjungan',
         'keluhan',
-        'tindakan',
         'jumlah_obat',
-        'keterangan',
     ];
 
     protected function casts(): array
@@ -42,31 +40,40 @@ class Kunjungan extends Model
     }
 
     /**
-     * Terapkan filter tanggal, siswa, kelas, obat, dan kata kunci keluhan/siswa.
+     * Terapkan pencarian kata kunci berdasarkan keluhan, nama siswa, atau nama obat.
+     */
+    public function scopeSearch(Builder $query, ?string $search): Builder
+    {
+        $keyword = trim((string) $search);
+
+        return $query->when($keyword !== '', function (Builder $q) use ($keyword) {
+            $q->where(function (Builder $sub) use ($keyword) {
+                $sub->where('keluhan', 'like', "%{$keyword}%")
+                    ->orWhereHas('siswa', fn (Builder $siswaQuery) => $siswaQuery->where('nama', 'like', "%{$keyword}%"))
+                    ->orWhereHas('obat', fn (Builder $obatQuery) => $obatQuery->where('nama_obat', 'like', "%{$keyword}%"));
+            });
+        });
+    }
+
+    /**
+     * Terapkan filter terstruktur berdasarkan siswa, kelas, jurusan, obat, dan rentang tanggal.
      */
     public function scopeFilter(Builder $query, array $filters): Builder
     {
-        $search = trim((string) ($filters['search'] ?? ''));
         $siswaId = $filters['siswa_id'] ?? null;
         $kelas = trim((string) ($filters['kelas'] ?? ''));
+        $jurusan = trim((string) ($filters['jurusan'] ?? ''));
         $obatId = $filters['obat_id'] ?? null;
         $tanggalDari = trim((string) ($filters['tanggal_dari'] ?? ''));
         $tanggalSampai = trim((string) ($filters['tanggal_sampai'] ?? ''));
 
         return $query
-            ->when($search !== '', function (Builder $q) use ($search) {
-                $q->where(function (Builder $sub) use ($search) {
-                    $sub->where('keluhan', 'like', "%{$search}%")
-                        ->orWhere('tindakan', 'like', "%{$search}%")
-                        ->orWhereHas('siswa', function (Builder $siswaQuery) use ($search) {
-                            $siswaQuery->where('nama', 'like', "%{$search}%")
-                                ->orWhere('nis', 'like', "%{$search}%");
-                        });
-                });
-            })
             ->when(filled($siswaId), fn (Builder $q) => $q->where('siswa_id', $siswaId))
             ->when($kelas !== '', function (Builder $q) use ($kelas) {
                 $q->whereHas('siswa', fn (Builder $siswaQuery) => $siswaQuery->where('kelas', $kelas));
+            })
+            ->when($jurusan !== '', function (Builder $q) use ($jurusan) {
+                $q->whereHas('siswa', fn (Builder $siswaQuery) => $siswaQuery->where('jurusan', $jurusan));
             })
             ->when(filled($obatId), fn (Builder $q) => $q->where('obat_id', $obatId))
             ->when($tanggalDari !== '', fn (Builder $q) => $q->whereDate('tanggal_kunjungan', '>=', $tanggalDari))
