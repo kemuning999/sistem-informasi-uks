@@ -86,7 +86,7 @@ Foreign key `siswa_id` dan `obat_id` menggunakan kebijakan `ON DELETE RESTRICT` 
    php artisan migrate --seed
    php artisan storage:link
    ```
-   Seeder akan mengisi 10 data siswa kelas `XI D` jurusan `PPLG`, 3 data awal obat/P3K (`Paracetamol`, `Antasida`, `Plester Luka`), dan 5 catatan kunjungan simulasi.
+   Seeder akan mengisi 3 data awal siswa contoh PDF (`Ahmad Fauzan`, `Rizky Pratama`, `Dinda Putri`), 10 siswa kelas `XI D` jurusan `PPLG`, 3 data awal obat/P3K (`Paracetamol` stok awal 50 `tablet`, `Antasida` stok awal 30 `tablet`, `Plester Luka` stok awal 100 `pcs`), serta 3 catatan kunjungan simulasi (`[Data Simulasi]`) yang terhubung hanya ke data contoh fiktif PDF dengan penyesuaian stok akhir yang konsisten (`48`, `29`, `98`).
 
 6. **Jalankan aplikasi:**
    - Nyalakan **Apache/Nginx** dan **MySQL** di Laragon, lalu buka `http://sistem-informasi-uks.test`.

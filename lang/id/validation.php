@@ -24,6 +24,7 @@ return [
     'required' => ':attribute wajib diisi.',
     'string' => ':attribute harus berupa teks.',
     'unique' => ':attribute sudah terdaftar.',
+    'uploaded' => ':attribute gagal diunggah.',
 
     'attributes' => [
         'nama' => 'Nama siswa',

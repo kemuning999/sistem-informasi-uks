@@ -6,13 +6,36 @@ use App\Models\Siswa;
 use Illuminate\Database\Seeder;
 
 /**
- * Mengisi data 10 siswa kelas XI D jurusan PPLG sesuai daftar absensi.
+ * Mengisi 3 data awal siswa contoh PDF dan 10 siswa kelas XI D jurusan PPLG.
  */
 class SiswaSeeder extends Seeder
 {
     public function run(): void
     {
         $daftarSiswa = [
+            // Data awal siswa sesuai contoh dokumen resmi PDF.
+            [
+                'nama' => 'Ahmad Fauzan',
+                'kelas' => 'XI PPLG 1',
+                'jurusan' => 'PPLG',
+                'jenis_kelamin' => 'Laki-laki',
+                'no_hp' => null,
+            ],
+            [
+                'nama' => 'Rizky Pratama',
+                'kelas' => 'XI PPLG 2',
+                'jurusan' => 'PPLG',
+                'jenis_kelamin' => 'Laki-laki',
+                'no_hp' => null,
+            ],
+            [
+                'nama' => 'Dinda Putri',
+                'kelas' => 'XI PPLG 1',
+                'jurusan' => 'PPLG',
+                'jenis_kelamin' => 'Perempuan',
+                'no_hp' => null,
+            ],
+            // 10 siswa dari daftar absensi kelas XI D jurusan PPLG.
             [
                 'nama' => 'Ahmad Adnan Okhtar',
                 'kelas' => 'XI D',

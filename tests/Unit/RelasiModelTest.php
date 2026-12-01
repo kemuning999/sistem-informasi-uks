@@ -77,37 +77,49 @@ class RelasiModelTest extends TestCase
         $this->assertTrue($obatKadaluarsa->isKadaluarsa());
     }
 
-    public function test_database_seeder_is_idempotent_and_matches_pdf_and_xi_d_students(): void
+    public function test_database_seeder_is_idempotent_consistent_stock_and_keeps_pdf_plus_xi_d_students(): void
     {
         $this->seed(DatabaseSeeder::class);
         $this->seed(DatabaseSeeder::class);
 
-        $this->assertSame(10, Siswa::count());
+        $this->assertSame(13, Siswa::count());
         $this->assertSame(10, Siswa::where('kelas', 'XI D')->where('jurusan', 'PPLG')->count());
-        $this->assertSame(3, Obat::count());
-        $this->assertSame(5, Kunjungan::count());
+        $this->assertDatabaseHas('siswa', ['nama' => 'Ahmad Fauzan', 'kelas' => 'XI PPLG 1', 'jurusan' => 'PPLG']);
+        $this->assertDatabaseHas('siswa', ['nama' => 'Rizky Pratama', 'kelas' => 'XI PPLG 2', 'jurusan' => 'PPLG']);
+        $this->assertDatabaseHas('siswa', ['nama' => 'Dinda Putri', 'kelas' => 'XI PPLG 1', 'jurusan' => 'PPLG']);
 
+        $this->assertSame(3, Obat::count());
+        $this->assertSame(3, Kunjungan::count());
+
+        // Stok akhir konsisten setelah pemberian obat simulasi dan tidak berkurang dua kali saat seeder diulang.
         $this->assertDatabaseHas('obat', [
             'nama_obat' => 'Paracetamol',
             'kategori' => 'Obat Demam',
-            'jumlah_stok' => 50,
+            'jumlah_stok' => 48,
             'satuan' => 'tablet',
         ]);
         $this->assertDatabaseHas('obat', [
             'nama_obat' => 'Antasida',
             'kategori' => 'Obat Maag',
-            'jumlah_stok' => 30,
+            'jumlah_stok' => 29,
             'satuan' => 'tablet',
         ]);
         $this->assertDatabaseHas('obat', [
             'nama_obat' => 'Plester Luka',
             'kategori' => 'Perlengkapan P3K',
-            'jumlah_stok' => 100,
+            'jumlah_stok' => 98,
             'satuan' => 'pcs',
         ]);
+
+        // Pastikan keluhan simulasi hanya terhubung ke siswa contoh fiktif PDF, bukan siswa XI D.
+        $this->assertSame(
+            0,
+            Kunjungan::whereHas('siswa', fn ($q) => $q->where('kelas', 'XI D'))->count()
+        );
 
         $kunjungan = Kunjungan::with(['siswa', 'obat'])->firstOrFail();
         $this->assertNotNull($kunjungan->siswa);
         $this->assertNotNull($kunjungan->obat);
+        $this->assertStringContainsString('[Data Simulasi]', $kunjungan->keluhan);
     }
 }
